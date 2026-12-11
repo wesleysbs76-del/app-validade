@@ -93,7 +93,6 @@
 
     let html5QrCode = null;
     let audioCtx = null;
-    let cenarioAtual = "novo";
     let carregandoLeitor = null;
     let leituraTravada = false;
 
@@ -279,20 +278,16 @@
         const prod = bancoProdutos[codigo];
 
         if (prod && prod.descricao) {
-            cenarioAtual = "cadastrado";
             badge.className = "badge badge-ok";
             badge.innerText = "Produto Cadastrado";
             descInput.value = prod.descricao;
-            descInput.readOnly = false;
             abrirEtapaData();
             return;
         }
 
-        cenarioAtual = "novo";
         badge.className = "badge badge-new";
         badge.innerText = "Produto Novo: Preencha o nome";
         descInput.value = "";
-        descInput.readOnly = false;
         mostrarEtapa("produto", "descricaoInput");
     }
 
