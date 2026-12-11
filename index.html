@@ -7,7 +7,6 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#0d6efd">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
-    <script src="https://unpkg.com"></script>
     <style>
         body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background: #f4f6f9; color: #333; }
         .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -37,7 +36,8 @@
     <div id="boxCodigo" class="step-box">
         <label>1. Código de Barras</label>
         <div id="reader" style="width: 100%; margin-bottom: 10px;"></div>
-        <button type="button" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
+        <button type="button" id="btnLerCamera" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
+        <button type="button" id="btnFecharCamera" class="ghost hidden" onclick="pararScannerSeAtivo()">Fechar Câmera</button>
         <button type="button" class="ghost" onclick="document.getElementById('fotoCodigoInput').click()">Ler Código por Foto</button>
         <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" capture="environment" onchange="lerCodigoPorFoto(event)">
         <input type="text" id="codigoInput" placeholder="Ou digite o código (ex: 7891000100103)" onchange="verificarProduto(this.value)">
@@ -99,9 +99,11 @@
         "7894900011517": { descricao: "Refrigerante Cola 2L", foto: null }
     };
 
-    let html5QrCode;
-    let audioCtx;
+    let html5QrCode = null;
+    let audioCtx = null;
     let cenarioAtual = "novo";
+    let carregandoLeitor = null;
+    let leituraTravada = false;
 
     const MESES = {
         janeiro: 1, jan: 1,
@@ -117,6 +119,34 @@
         novembro: 11, nov: 11,
         dezembro: 12, dez: 12
     };
+
+    function carregarLeitorBarras() {
+        if (typeof Html5Qrcode !== "undefined") return Promise.resolve();
+        if (carregandoLeitor) return carregandoLeitor;
+
+        const urls = [
+            ["https://", "unpkg.com", "/html5-qrcode@2.3.8/html5-qrcode.min.js"].join(""),
+            ["https://", "cdn.jsdelivr.net", "/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"].join("")
+        ];
+
+        carregandoLeitor = new Promise((resolve, reject) => {
+            function tentar(indice) {
+                if (indice >= urls.length) {
+                    carregandoLeitor = null;
+                    reject(new Error("Sem acesso à biblioteca do leitor."));
+                    return;
+                }
+                const s = document.createElement("script");
+                s.src = urls[indice];
+                s.onload = () => (typeof Html5Qrcode !== "undefined" ? resolve() : tentar(indice + 1));
+                s.onerror = () => tentar(indice + 1);
+                document.head.appendChild(s);
+            }
+            tentar(0);
+        });
+
+        return carregandoLeitor;
+    }
 
     function prepararAudio() {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -155,41 +185,75 @@
     }
 
     async function pararScannerSeAtivo() {
+        document.getElementById("btnFecharCamera").classList.add("hidden");
         if (!html5QrCode) return;
+        const instancia = html5QrCode;
+        html5QrCode = null;
         try {
-            if (html5QrCode.isScanning) await html5QrCode.stop();
+            if (instancia.isScanning) await instancia.stop();
         } catch (_) {}
+        try {
+            instancia.clear();
+        } catch (_) {}
+    }
+
+    async function escolherCameraTraseira() {
+        try {
+            const cameras = await Html5Qrcode.getCameras();
+            if (!cameras || !cameras.length) return { facingMode: "environment" };
+            const traseira = cameras.find((c) => /back|rear|traseira|environment/i.test(c.label));
+            return traseira ? traseira.id : cameras[cameras.length - 1].id;
+        } catch (_) {
+            return { facingMode: "environment" };
+        }
     }
 
     async function iniciarScannerBarras() {
         prepararAudio();
-        if (typeof Html5Qrcode === "undefined") {
-            alert("Biblioteca do leitor não carregou. Confira a linha 10 (unpkg.com).");
-            return;
+        const btn = document.getElementById("btnLerCamera");
+        btn.disabled = true;
+        btn.innerText = "Abrindo câmera...";
+
+        try {
+            await carregarLeitorBarras();
+            await pararScannerSeAtivo();
+
+            leituraTravada = false;
+            html5QrCode = new Html5Qrcode("reader");
+            const camera = await escolherCameraTraseira();
+
+            await html5QrCode.start(
+                camera,
+                { fps: 10, qrbox: { width: 250, height: 150 } },
+                (decodedText) => {
+                    if (leituraTravada) return;
+                    leituraTravada = true;
+                    tocarBip();
+                    document.getElementById("codigoInput").value = decodedText;
+                    setTimeout(async () => {
+                        await pararScannerSeAtivo();
+                        verificarProduto(decodedText);
+                    }, 80);
+                },
+                () => {}
+            );
+
+            document.getElementById("btnFecharCamera").classList.remove("hidden");
+        } catch (err) {
+            await pararScannerSeAtivo();
+            alert("Erro ao abrir câmera: " + (err?.message || err));
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Ler Código com Câmera";
         }
-        await pararScannerSeAtivo();
-        html5QrCode = new Html5Qrcode("reader");
-        html5QrCode.start(
-            { facingMode: "environment" },
-            { fps: 10, qrbox: { width: 250, height: 150 } },
-            async (decodedText) => {
-                tocarBip();
-                document.getElementById("codigoInput").value = decodedText;
-                await pararScannerSeAtivo();
-                verificarProduto(decodedText);
-            }
-        ).catch(err => alert("Erro ao abrir câmera: " + err));
     }
 
     async function lerCodigoPorFoto(event) {
         prepararAudio();
         const file = event.target.files[0];
         if (!file) return;
-        if (typeof Html5Qrcode === "undefined") {
-            alert("Biblioteca do leitor não carregou. Confira a linha 10 (unpkg.com).");
-            return;
-        }
         try {
+            await carregarLeitorBarras();
             await pararScannerSeAtivo();
             const leitorFoto = new Html5Qrcode("reader");
             const decodedText = await leitorFoto.scanFile(file, true);
