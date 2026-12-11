@@ -38,6 +38,8 @@
         <label>1. Código de Barras</label>
         <div id="reader" style="width: 100%; margin-bottom: 10px;"></div>
         <button type="button" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
+        <button type="button" class="ghost" onclick="document.getElementById('fotoCodigoInput').click()">Ler Código por Foto</button>
+        <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" capture="environment" onchange="lerCodigoPorFoto(event)">
         <input type="text" id="codigoInput" placeholder="Ou digite o código (ex: 7891000100103)" onchange="verificarProduto(this.value)">
         <button type="button" class="secondary" onclick="continuarDoCodigo()">Continuar</button>
     </div>
@@ -98,6 +100,7 @@
     };
 
     let html5QrCode;
+    let audioCtx;
     let cenarioAtual = "novo";
 
     const MESES = {
@@ -115,14 +118,25 @@
         dezembro: 12, dez: 12
     };
 
+    function prepararAudio() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
     function tocarBip() {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.15);
+        try {
+            prepararAudio();
+            if (audioCtx) {
+                const osc = audioCtx.createOscillator();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            }
+        } catch (_) {}
         if (navigator.vibrate) navigator.vibrate(100);
     }
 
@@ -140,21 +154,58 @@
         }
     }
 
-    function iniciarScannerBarras() {
+    async function pararScannerSeAtivo() {
+        if (!html5QrCode) return;
+        try {
+            if (html5QrCode.isScanning) await html5QrCode.stop();
+        } catch (_) {}
+    }
+
+    async function iniciarScannerBarras() {
+        prepararAudio();
+        if (typeof Html5Qrcode === "undefined") {
+            alert("Biblioteca do leitor não carregou. Confira a linha 10 (unpkg.com).");
+            return;
+        }
+        await pararScannerSeAtivo();
         html5QrCode = new Html5Qrcode("reader");
         html5QrCode.start(
             { facingMode: "environment" },
             { fps: 10, qrbox: { width: 250, height: 150 } },
-            (decodedText) => {
+            async (decodedText) => {
                 tocarBip();
                 document.getElementById("codigoInput").value = decodedText;
-                html5QrCode.stop();
+                await pararScannerSeAtivo();
                 verificarProduto(decodedText);
             }
         ).catch(err => alert("Erro ao abrir câmera: " + err));
     }
 
+    async function lerCodigoPorFoto(event) {
+        prepararAudio();
+        const file = event.target.files[0];
+        if (!file) return;
+        if (typeof Html5Qrcode === "undefined") {
+            alert("Biblioteca do leitor não carregou. Confira a linha 10 (unpkg.com).");
+            return;
+        }
+        try {
+            await pararScannerSeAtivo();
+            const leitorFoto = new Html5Qrcode("reader");
+            const decodedText = await leitorFoto.scanFile(file, true);
+            leitorFoto.clear();
+            tocarBip();
+            document.getElementById("codigoInput").value = decodedText;
+            verificarProduto(decodedText);
+        } catch (_) {
+            alert("Não consegui ler o código nessa foto. Tente mais perto e sem reflexo.");
+        } finally {
+            event.target.value = "";
+        }
+    }
+
     function continuarDoCodigo() {
+        prepararAudio();
         const codigo = document.getElementById("codigoInput").value.trim();
         if (!codigo) {
             alert("Leia ou digite o código de barras.");
