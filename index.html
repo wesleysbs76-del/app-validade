@@ -21,11 +21,9 @@
         .hidden { display: none; }
         .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
         .badge-ok { background: #d4edda; color: #155724; }
-        .badge-warn { background: #fff3cd; color: #856404; }
         .badge-new { background: #f8d7da; color: #721c24; }
         .hint { font-size: 12px; color: #5f6368; margin: -4px 0 10px; }
         .resumo-topo { background: #f1f5f9; padding: 8px 10px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
-        img.preview { max-width: 100px; border-radius: 5px; display: block; margin-bottom: 10px; }
     </style>
 </head>
 <body>
@@ -48,12 +46,6 @@
         <span id="statusBadge" class="badge"></span>
         <label>2. Descrição do Produto</label>
         <input type="text" id="descricaoInput" placeholder="Nome do produto">
-
-        <div id="areaFoto">
-            <label>Foto do Produto (Obrigatória no 1º cadastro)</label>
-            <input type="file" id="fotoInput" accept="image/*" capture="environment" onchange="previewFoto(event)">
-            <img id="imgPreview" class="preview hidden">
-        </div>
 
         <button type="button" class="secondary" onclick="continuarParaData()">Continuar</button>
         <button type="button" class="ghost" onclick="voltarParaCodigo()">Trocar código</button>
@@ -95,8 +87,8 @@
 
 <script>
     let bancoProdutos = {
-        "7891000100103": { descricao: "Leite Integral 1L", foto: "./icons/icon-192.png" },
-        "7894900011517": { descricao: "Refrigerante Cola 2L", foto: null }
+        "7891000100103": { descricao: "Leite Integral 1L" },
+        "7894900011517": { descricao: "Refrigerante Cola 2L" }
     };
 
     let html5QrCode = null;
@@ -284,44 +276,23 @@
 
         const badge = document.getElementById("statusBadge");
         const descInput = document.getElementById("descricaoInput");
-        const areaFoto = document.getElementById("areaFoto");
-        const imgPreview = document.getElementById("imgPreview");
         const prod = bancoProdutos[codigo];
 
-        if (prod && prod.foto) {
-            cenarioAtual = "completo";
+        if (prod && prod.descricao) {
+            cenarioAtual = "cadastrado";
             badge.className = "badge badge-ok";
-            badge.innerText = "Produto Cadastrado (Pular foto)";
+            badge.innerText = "Produto Cadastrado";
             descInput.value = prod.descricao;
-            descInput.readOnly = true;
-            areaFoto.classList.add("hidden");
-            imgPreview.src = prod.foto;
-            imgPreview.classList.remove("hidden");
+            descInput.readOnly = false;
             abrirEtapaData();
-            return;
-        }
-
-        if (prod && !prod.foto) {
-            cenarioAtual = "sem_foto";
-            badge.className = "badge badge-warn";
-            badge.innerText = "Pré-cadastrado: Tire a 1ª foto";
-            descInput.value = prod.descricao;
-            descInput.readOnly = true;
-            areaFoto.classList.remove("hidden");
-            imgPreview.removeAttribute("src");
-            imgPreview.classList.add("hidden");
-            mostrarEtapa("produto");
             return;
         }
 
         cenarioAtual = "novo";
         badge.className = "badge badge-new";
-        badge.innerText = "Produto Novo: Preencha nome e foto";
+        badge.innerText = "Produto Novo: Preencha o nome";
         descInput.value = "";
         descInput.readOnly = false;
-        areaFoto.classList.remove("hidden");
-        imgPreview.removeAttribute("src");
-        imgPreview.classList.add("hidden");
         mostrarEtapa("produto", "descricaoInput");
     }
 
@@ -334,19 +305,11 @@
 
     function continuarParaData() {
         const desc = document.getElementById("descricaoInput").value.trim();
-        const temFoto = !document.getElementById("imgPreview").classList.contains("hidden");
-
         if (!desc) {
             alert("Digite a descrição do produto.");
             document.getElementById("descricaoInput").focus();
             return;
         }
-
-        if (cenarioAtual !== "completo" && !temFoto) {
-            alert("Tire a 1ª foto do produto antes de continuar.");
-            return;
-        }
-
         abrirEtapaData();
     }
 
@@ -355,19 +318,7 @@
     }
 
     function voltarParaProduto() {
-        mostrarEtapa("produto", cenarioAtual === "novo" ? "descricaoInput" : null);
-    }
-
-    function previewFoto(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-            const img = document.getElementById("imgPreview");
-            img.src = reader.result;
-            img.classList.remove("hidden");
-        };
-        reader.readAsDataURL(file);
+        mostrarEtapa("produto", "descricaoInput");
     }
 
     function montarIso(dia, mes, ano) {
@@ -483,15 +434,13 @@
         const cod = document.getElementById("codigoInput").value.trim();
         const desc = document.getElementById("descricaoInput").value.trim();
         const data = document.getElementById("dataValidadeInput").value;
-        const imgPreview = document.getElementById("imgPreview");
-        const fotoSrc = imgPreview.classList.contains("hidden") ? "" : imgPreview.src;
 
         if (!cod || !desc || !data) {
             alert("Preencha código, descrição e data!");
             return;
         }
 
-        bancoProdutos[cod] = { descricao: desc, foto: fotoSrc || bancoProdutos[cod]?.foto || null };
+        bancoProdutos[cod] = { descricao: desc };
 
         const li = document.createElement("li");
         li.innerText = `${desc} - Vence em: ${isoParaBr(data)}`;
@@ -507,7 +456,6 @@
         }
 
         document.getElementById("codigoInput").value = "";
-        document.getElementById("fotoInput").value = "";
         mostrarEtapa("codigo", "codigoInput");
     }
 
