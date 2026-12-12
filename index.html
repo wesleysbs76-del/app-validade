@@ -405,6 +405,7 @@
         if (!box || !resumo) return;
 
         const selecionados = new Set(notifCfg.setores || []);
+        const todosMarcados = selecionados.has("__todos__");
         const opcoes = [
             ["__todos__", "Todos os setores"],
             ...[...mapaSetoresNome.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR")),
@@ -419,7 +420,7 @@
             const input = document.createElement("input");
             input.type = "checkbox";
             input.value = chave;
-            input.checked = selecionados.has(chave);
+            input.checked = chave === "__todos__" ? todosMarcados : (todosMarcados || selecionados.has(chave));
             input.onchange = () => alternarSetorNotif(chave, input.checked);
 
             const span = document.createElement("span");
@@ -433,7 +434,7 @@
             resumo.innerText = "Nenhum setor marcado: nenhuma notificação será enviada.";
             return;
         }
-        if (selecionados.has("__todos__")) {
+        if (todosMarcados) {
             resumo.innerText = "Notificando: Todos os setores.";
             return;
         }
@@ -444,14 +445,21 @@
     }
 
     function alternarSetorNotif(chave, marcado) {
+        const todasIndividuais = [...mapaSetoresNome.keys(), "__sem__"];
         let set = new Set(notifCfg.setores || []);
 
         if (chave === "__todos__") {
             set = marcado ? new Set(["__todos__"]) : new Set();
+        } else if (set.has("__todos__")) {
+            set = new Set(todasIndividuais);
+            if (!marcado) set.delete(chave);
         } else {
-            set.delete("__todos__");
             if (marcado) set.add(chave);
             else set.delete(chave);
+
+            if (todasIndividuais.length && todasIndividuais.every((c) => set.has(c))) {
+                set = new Set(["__todos__"]);
+            }
         }
 
         notifCfg.setores = [...set];
@@ -1429,12 +1437,5 @@ th { background: #f1f5f9; }
 
     function definirDataIso(iso) {
         document.getElementById("dataValidadeInput").value = iso;
-        document.getElementById("dataTextoInput").value = isoParaBr(iso);
-    }
-
-    function aoDigitarData(valor) {
-        const digitos = valor.replace(/\D/g, "").slice(0, 8);
-        let formatado = digitos;
-        if (digitos.length > 4) {
-            formatado = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
-        } else if (dig
+        document.getElementById("dataTexto
+Use o códig
