@@ -32,20 +32,31 @@
     <h2>Controle de Validade</h2>
 
     <div id="boxCodigo" class="step-box">
-        <label>1. Código de Barras</label>
+        <label for="codigoInput">1. Código de Barras ou Código Interno</label>
         <div id="reader" style="width: 100%; margin-bottom: 10px;"></div>
         <button type="button" id="btnLerCamera" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
         <button type="button" id="btnFecharCamera" class="ghost hidden" onclick="pararScannerSeAtivo()">Fechar Câmera</button>
         <button type="button" class="ghost" onclick="document.getElementById('fotoCodigoInput').click()">Ler Código por Foto</button>
         <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" capture="environment" onchange="lerCodigoPorFoto(event)">
-        <input type="text" id="codigoInput" placeholder="Ou digite o código (ex: 7891000100103)" onchange="verificarProduto(this.value)">
+        <input
+            type="text"
+            id="codigoInput"
+            inputmode="numeric"
+            placeholder="Bipe ou digite (ex: 10006)"
+            autofocus
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); continuarDoCodigo(); }"
+        >
         <button type="button" class="secondary" onclick="continuarDoCodigo()">Continuar</button>
     </div>
 
     <div id="boxProduto" class="step-box hidden">
         <span id="statusBadge" class="badge"></span>
-        <label>2. Descrição do Produto</label>
+        <label for="descricaoInput">2. Descrição do Produto</label>
         <input type="text" id="descricaoInput" placeholder="Nome do produto">
+
+        <label for="departamentoInput">Departamento (opcional)</label>
+        <input type="text" id="departamentoInput" list="listaDepartamentos" placeholder="Ex: mercearia doce, acougue, frios">
+        <datalist id="listaDepartamentos"></datalist>
 
         <button type="button" class="secondary" onclick="continuarParaData()">Continuar</button>
         <button type="button" class="ghost" onclick="voltarParaCodigo()">Trocar código</button>
@@ -53,7 +64,7 @@
 
     <div id="boxData" class="step-box hidden">
         <div id="resumoProduto" class="resumo-topo"></div>
-        <label>3. Data de Validade</label>
+        <label for="dataTextoInput">3. Data de Validade</label>
         <input
             type="text"
             id="dataTextoInput"
@@ -80,17 +91,29 @@
     </div>
 
     <div class="step-box">
+        <label>Catálogo CSV</label>
+        <button type="button" class="ghost" onclick="document.getElementById('csvInput').click()">Importar planilha CSV</button>
+        <input type="file" id="csvInput" class="hidden" accept=".csv,text/csv" onchange="importarPlanilhaCsv(event)">
+        <div id="statusCsv" class="hint">Nenhum CSV importado ainda.</div>
+    </div>
+
+    <div class="step-box">
         <label>Itens Registrados Hoje:</label>
         <ul id="listaRegistros" style="padding-left: 20px; font-size: 14px;"></ul>
     </div>
 </div>
 
 <script>
-    let bancoProdutos = {
-        "7891000100103": { descricao: "Leite Integral 1L" },
-        "7894900011517": { descricao: "Refrigerante Cola 2L" }
-    };
+    const CHAVE_CATALOGO = "validade_catalogo_v1";
+    const CHAVE_REGISTROS = "validade_registros_v1";
 
+    let catalogo = {
+        itens: [],
+        porBarras: {},
+        porInterno: {}
+    };
+    let registros = [];
+    let produtoAtual = null;
     let html5QrCode = null;
     let audioCtx = null;
     let carregandoLeitor = null;
@@ -110,6 +133,245 @@
         novembro: 11, nov: 11,
         dezembro: 12, dez: 12
     };
+
+    function normalizarTexto(txt) {
+        return String(txt || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim();
+    }
+
+    function limparCodigo(txt) {
+        return String(txt || "").replace(/^"|"$/g, "").replace(/\s+/g, "").trim();
+    }
+
+    function limparDepartamento(txt) {
+        return String(txt || "").replace(/^"|"$/g, "").replace(/\s+/g, " ").trim();
+    }
+
+    function reconstruirIndices() {
+        catalogo.porBarras = {};
+        catalogo.porInterno = {};
+        const deptos = new Map();
+
+        catalogo.itens.forEach((item, idx) => {
+            if (item.codigoInterno) catalogo.porInterno[item.codigoInterno] = idx;
+            const barras = Array.isArray(item.codigosBarras) ? item.codigosBarras : [];
+            for (const b of barras) {
+                if (b) catalogo.porBarras[b] = idx;
+            }
+            if (item.departamento) {
+                const chave = normalizarTexto(item.departamento);
+                if (!deptos.has(chave)) deptos.set(chave, item.departamento);
+            }
+        });
+
+        const datalist = document.getElementById("listaDepartamentos");
+        datalist.innerHTML = "";
+        for (const nome of deptos.values()) {
+            const opt = document.createElement("option");
+            opt.value = nome;
+            datalist.appendChild(opt);
+        }
+    }
+
+    function salvarCatalogoLocal() {
+        try {
+            localStorage.setItem(CHAVE_CATALOGO, JSON.stringify(catalogo.itens));
+        } catch (_) {}
+    }
+
+    function salvarRegistrosLocal() {
+        try {
+            localStorage.setItem(CHAVE_REGISTROS, JSON.stringify(registros));
+        } catch (_) {}
+    }
+
+    function renderizarRegistros() {
+        const ul = document.getElementById("listaRegistros");
+        ul.innerHTML = "";
+        for (const reg of registros) {
+            const li = document.createElement("li");
+            const depto = reg.departamento ? ` [${reg.departamento}]` : "";
+            li.innerText = `${reg.descricao}${depto} - Vence em: ${isoParaBr(reg.data)}`;
+            ul.appendChild(li);
+        }
+    }
+
+    function atualizarStatusCsv(extra) {
+        const total = catalogo.itens.length;
+        const semDepto = catalogo.itens.filter((i) => !i.departamento).length;
+        const base = total
+            ? `${total} produtos no catálogo (${semDepto} sem departamento).`
+            : "Nenhum CSV importado ainda.";
+        document.getElementById("statusCsv").innerText = extra ? `${extra} ${base}` : base;
+    }
+
+    function carregarDadosLocais() {
+        try {
+            const salvo = JSON.parse(localStorage.getItem(CHAVE_CATALOGO) || "null");
+            if (Array.isArray(salvo) && salvo.length) {
+                catalogo.itens = salvo;
+            } else {
+                catalogo.itens = [
+                    { codigoInterno: "10006", codigosBarras: [], descricao: "Leite Piracanjuba 1lt Zero Lactose Semi Desnatado", departamento: "mercearia doce" },
+                    { codigoInterno: "10111", codigosBarras: [], descricao: "Refrigerante H2oh 1,5lt Limao", departamento: "bebidas" }
+                ];
+            }
+        } catch (_) {
+            catalogo.itens = [];
+        }
+
+        try {
+            const regs = JSON.parse(localStorage.getItem(CHAVE_REGISTROS) || "[]");
+            if (Array.isArray(regs)) registros = regs;
+        } catch (_) {
+            registros = [];
+        }
+
+        reconstruirIndices();
+        renderizarRegistros();
+        atualizarStatusCsv();
+    }
+
+    function dividirLinhaCsv(linha, sep) {
+        const cols = [];
+        let atual = "";
+        let emAspas = false;
+
+        for (let i = 0; i < linha.length; i++) {
+            const ch = linha[i];
+            if (ch === '"') {
+                if (emAspas && linha[i + 1] === '"') {
+                    atual += '"';
+                    i++;
+                } else {
+                    emAspas = !emAspas;
+                }
+            } else if (ch === sep && !emAspas) {
+                cols.push(atual);
+                atual = "";
+            } else {
+                atual += ch;
+            }
+        }
+        cols.push(atual);
+        return cols;
+    }
+
+    function mapearColunas(cabecalho) {
+        const norm = cabecalho.map((c) => normalizarTexto(c));
+        const achar = (testes, fallback) => {
+            const idx = norm.findIndex((c) => testes.some((t) => c.includes(t)));
+            return idx >= 0 ? idx : fallback;
+        };
+        return {
+            idxBarras: achar(["barras", "ean", "gtin"], 0),
+            idxInterno: achar(["interno", "sku", "plu"], 1),
+            idxDesc: achar(["descri", "produdo", "produto", "nome"], 2),
+            idxDepto: achar(["depart", "setor", "secao", "categ"], 3)
+        };
+    }
+
+    async function importarPlanilhaCsv(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        try {
+            const buffer = await file.arrayBuffer();
+            let texto = new TextDecoder("utf-8").decode(buffer);
+            if (texto.includes("\uFFFD")) {
+                texto = new TextDecoder("windows-1252").decode(buffer);
+            }
+
+            const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/);
+            const primeira = linhas.find((l) => l.trim().length > 0);
+            if (!primeira) {
+                alert("Arquivo CSV vazio.");
+                return;
+            }
+
+            const sep = primeira.includes(";") ? ";" : ",";
+            const colsCab = dividirLinhaCsv(primeira, sep);
+            const mapa = mapearColunas(colsCab);
+            const inicio = linhas.indexOf(primeira) + 1;
+
+            let importados = 0;
+            let atualizados = 0;
+            let ignorados = 0;
+
+            for (let i = inicio; i < linhas.length; i++) {
+                const linha = linhas[i];
+                if (!linha || !linha.trim()) continue;
+
+                const cols = dividirLinhaCsv(linha, sep);
+                const codigoBarras = limparCodigo(cols[mapa.idxBarras]);
+                const codigoInterno = limparCodigo(cols[mapa.idxInterno]);
+                const descricao = String(cols[mapa.idxDesc] || "").replace(/^"|"$/g, "").trim();
+                const departamento = limparDepartamento(cols[mapa.idxDepto]);
+
+                if (!codigoBarras && !codigoInterno) {
+                    ignorados++;
+                    continue;
+                }
+
+                let idx = -1;
+                if (codigoInterno && catalogo.porInterno[codigoInterno] !== undefined) {
+                    idx = catalogo.porInterno[codigoInterno];
+                } else if (codigoBarras && catalogo.porBarras[codigoBarras] !== undefined) {
+                    idx = catalogo.porBarras[codigoBarras];
+                }
+
+                if (idx >= 0) {
+                    const item = catalogo.itens[idx];
+                    if (codigoBarras && !item.codigosBarras.includes(codigoBarras)) {
+                        item.codigosBarras.push(codigoBarras);
+                    }
+                    if (codigoInterno && !item.codigoInterno) {
+                        item.codigoInterno = codigoInterno;
+                    }
+                    if (descricao) item.descricao = descricao;
+                    if (departamento) item.departamento = departamento;
+                    atualizados++;
+                } else {
+                    if (!descricao) {
+                        ignorados++;
+                        continue;
+                    }
+                    const novoIdx = catalogo.itens.length;
+                    catalogo.itens.push({
+                        codigoInterno,
+                        codigosBarras: codigoBarras ? [codigoBarras] : [],
+                        descricao,
+                        departamento
+                    });
+                    if (codigoInterno) catalogo.porInterno[codigoInterno] = novoIdx;
+                    if (codigoBarras) catalogo.porBarras[codigoBarras] = novoIdx;
+                    importados++;
+                }
+            }
+
+            reconstruirIndices();
+            salvarCatalogoLocal();
+            tocarBip();
+            atualizarStatusCsv(`Importado: ${importados} novos, ${atualizados} atualizados, ${ignorados} linhas vazias.`);
+        } catch (err) {
+            alert("Erro ao ler CSV: " + (err?.message || err));
+        } finally {
+            event.target.value = "";
+        }
+    }
+
+    function buscarNoCatalogo(codigo) {
+        if (catalogo.porBarras[codigo] !== undefined) {
+            return catalogo.itens[catalogo.porBarras[codigo]];
+        }
+        if (catalogo.porInterno[codigo] !== undefined) {
+            return catalogo.itens[catalogo.porInterno[codigo]];
+        }
+        return null;
+    }
 
     function carregarLeitorBarras() {
         if (typeof Html5Qrcode !== "undefined") return Promise.resolve();
@@ -261,40 +523,48 @@
 
     function continuarDoCodigo() {
         prepararAudio();
-        const codigo = document.getElementById("codigoInput").value.trim();
+        const codigo = limparCodigo(document.getElementById("codigoInput").value);
         if (!codigo) {
-            alert("Leia ou digite o código de barras.");
+            alert("Bipe ou digite o código.");
             return;
         }
+        document.getElementById("codigoInput").value = codigo;
         verificarProduto(codigo);
     }
 
     function verificarProduto(codigoBruto) {
-        const codigo = (codigoBruto || "").trim();
+        const codigo = limparCodigo(codigoBruto);
         if (!codigo) return;
 
         const badge = document.getElementById("statusBadge");
         const descInput = document.getElementById("descricaoInput");
-        const prod = bancoProdutos[codigo];
+        const deptoInput = document.getElementById("departamentoInput");
+        const prod = buscarNoCatalogo(codigo);
 
         if (prod && prod.descricao) {
+            produtoAtual = prod;
             badge.className = "badge badge-ok";
             badge.innerText = "Produto Cadastrado";
             descInput.value = prod.descricao;
+            deptoInput.value = prod.departamento || "";
             abrirEtapaData();
             return;
         }
 
+        produtoAtual = null;
         badge.className = "badge badge-new";
         badge.innerText = "Produto Novo: Preencha o nome";
         descInput.value = "";
+        deptoInput.value = "";
         mostrarEtapa("produto", "descricaoInput");
     }
 
     function abrirEtapaData() {
-        const cod = document.getElementById("codigoInput").value.trim();
+        const cod = limparCodigo(document.getElementById("codigoInput").value);
         const desc = document.getElementById("descricaoInput").value.trim();
-        document.getElementById("resumoProduto").innerText = `${desc} (${cod})`;
+        const depto = limparDepartamento(document.getElementById("departamentoInput").value);
+        const tagDepto = depto ? ` • ${depto}` : "";
+        document.getElementById("resumoProduto").innerText = `${desc} (${cod})${tagDepto}`;
         mostrarEtapa("data", "dataTextoInput");
     }
 
@@ -426,8 +696,9 @@
     }
 
     function salvarRegistro(manterProduto = false) {
-        const cod = document.getElementById("codigoInput").value.trim();
+        const cod = limparCodigo(document.getElementById("codigoInput").value);
         const desc = document.getElementById("descricaoInput").value.trim();
+        const depto = limparDepartamento(document.getElementById("departamentoInput").value);
         const data = document.getElementById("dataValidadeInput").value;
 
         if (!cod || !desc || !data) {
@@ -435,11 +706,32 @@
             return;
         }
 
-        bancoProdutos[cod] = { descricao: desc };
+        let item = produtoAtual || buscarNoCatalogo(cod);
+        if (item) {
+            item.descricao = desc;
+            if (depto) item.departamento = depto;
+        } else {
+            item = {
+                codigoInterno: cod.length < 8 ? cod : "",
+                codigosBarras: cod.length >= 8 ? [cod] : [],
+                descricao: desc,
+                departamento: depto
+            };
+            catalogo.itens.push(item);
+            reconstruirIndices();
+        }
+        salvarCatalogoLocal();
+        atualizarStatusCsv();
 
-        const li = document.createElement("li");
-        li.innerText = `${desc} - Vence em: ${isoParaBr(data)}`;
-        document.getElementById("listaRegistros").appendChild(li);
+        registros.unshift({
+            codigo: cod,
+            codigoInterno: item.codigoInterno || "",
+            descricao: desc,
+            departamento: item.departamento || depto || "",
+            data
+        });
+        salvarRegistrosLocal();
+        renderizarRegistros();
 
         tocarBip();
         document.getElementById("dataValidadeInput").value = "";
@@ -450,6 +742,7 @@
             return;
         }
 
+        produtoAtual = null;
         document.getElementById("codigoInput").value = "";
         mostrarEtapa("codigo", "codigoInput");
     }
@@ -457,6 +750,11 @@
     function salvarEManterProduto() {
         salvarRegistro(true);
     }
+
+    carregarDadosLocais();
+    window.addEventListener("load", () => {
+        setTimeout(() => document.getElementById("codigoInput").focus(), 100);
+    });
 </script>
 
 <script>
