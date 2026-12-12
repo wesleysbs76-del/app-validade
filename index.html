@@ -20,6 +20,9 @@
         button.small-btn { width: auto; padding: 8px 12px; font-size: 14px; background: #5f6368; display: inline-block; margin-right: 5px; }
         button.small-btn.ativo { background: #1a73e8; }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .notif-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+        .notif-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; font-size: 14px; margin-bottom: 0; cursor: pointer; }
+        .notif-toggle input { margin: 0; }
         .setores-notif { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
         .setor-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 13px; font-weight: normal; background: #f8fafc; margin-bottom: 0; cursor: pointer; }
         .setor-chip input { margin: 0; }
@@ -150,10 +153,17 @@
                 <option value="__todos__">Todos os departamentos</option>
             </select>
 
-            <label style="font-weight: normal; font-size: 14px; margin-bottom: 10px;">
-                <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
-                Ativar notificações
-            </label>
+            <div class="notif-linha">
+                <label class="notif-toggle">
+                    <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
+                    Ativar notificações
+                </label>
+                <label class="setor-chip"><input type="checkbox" data-notif-prazo="1" onchange="alternarPrazoNotif(1, this.checked)"><span>1 dia</span></label>
+                <label class="setor-chip"><input type="checkbox" data-notif-prazo="10" onchange="alternarPrazoNotif(10, this.checked)"><span>10 dias</span></label>
+                <label class="setor-chip"><input type="checkbox" data-notif-prazo="20" onchange="alternarPrazoNotif(20, this.checked)"><span>20 dias</span></label>
+                <label class="setor-chip"><input type="checkbox" data-notif-prazo="30" onchange="alternarPrazoNotif(30, this.checked)"><span>30 dias</span></label>
+            </div>
+            <div id="resumoPrazosNotif" class="hint">Nenhum prazo marcado: nenhuma notificação será enviada.</div>
 
             <label>Setores para notificação (marque Todos ou 1+)</label>
             <div id="listaSetoresNotif" class="setores-notif"></div>
@@ -205,6 +215,7 @@
     const CHAVE_CATALOGO = "validade_catalogo_v1";
     const CHAVE_REGISTROS = "validade_registros_v1";
     const CHAVE_NOTIF = "validade_notif_cfg_v1";
+    const PRAZOS_NOTIF_VALIDOS = [1, 10, 20, 30];
 
     let catalogo = {
         itens: [],
@@ -223,6 +234,7 @@
         ativa: false,
         horario: "08:00",
         setores: [],
+        prazos: [],
         ultimoEnvioDia: "",
         ultimaAssinatura: ""
     };
@@ -318,18 +330,54 @@
         try {
             const salvo = JSON.parse(localStorage.getItem(CHAVE_NOTIF) || "null");
             if (salvo && typeof salvo === "object") {
+                const prazosSalvos = Array.isArray(salvo.prazos)
+                    ? salvo.prazos.map(Number).filter((n) => PRAZOS_NOTIF_VALIDOS.includes(n))
+                    : [];
                 notifCfg = {
                     ativa: Boolean(salvo.ativa),
                     horario: /^\d{2}:\d{2}$/.test(salvo.horario || "") ? salvo.horario : "08:00",
                     setores: Array.isArray(salvo.setores) ? salvo.setores : [],
+                    prazos: [...new Set(prazosSalvos)].sort((a, b) => a - b),
                     ultimoEnvioDia: String(salvo.ultimoEnvioDia || ""),
                     ultimaAssinatura: String(salvo.ultimaAssinatura || "")
                 };
             }
         } catch (_) {}
         document.getElementById("horarioNotificacao").value = notifCfg.horario;
+        renderizarPrazosNotif();
         renderizarSetoresNotif();
         atualizarUiNotificacao();
+    }
+
+    function renderizarPrazosNotif() {
+        const selecionados = new Set(notifCfg.prazos || []);
+        document.querySelectorAll("[data-notif-prazo]").forEach((chk) => {
+            chk.checked = selecionados.has(Number(chk.dataset.notifPrazo));
+        });
+
+        const resumo = document.getElementById("resumoPrazosNotif");
+        if (!resumo) return;
+
+        const ordenados = [...selecionados].sort((a, b) => a - b);
+        if (!ordenados.length) {
+            resumo.innerText = "Nenhum prazo marcado: nenhuma notificação será enviada.";
+            return;
+        }
+        const textos = ordenados.map((d) => (d === 1 ? "1 dia" : `${d} dias`));
+        resumo.innerText = `Avisando diariamente para: ${textos.join(", ")}.`;
+    }
+
+    function alternarPrazoNotif(dias, marcado) {
+        const set = new Set(notifCfg.prazos || []);
+        if (marcado) set.add(dias);
+        else set.delete(dias);
+
+        notifCfg.prazos = [...set].filter((n) => PRAZOS_NOTIF_VALIDOS.includes(n)).sort((a, b) => a - b);
+        notifCfg.ultimoEnvioDia = "";
+        notifCfg.ultimaAssinatura = "";
+        salvarNotifCfg();
+        renderizarPrazosNotif();
+        verificarHorarioNotificacao();
     }
 
     function renderizarSetoresNotif() {
@@ -498,28 +546,37 @@
     async function verificarHorarioNotificacao() {
         if (!notifCfg.ativa || !("Notification" in window) || Notification.permission !== "granted") return;
         if (!(notifCfg.setores || []).length) return;
+        if (!(notifCfg.prazos || []).length) return;
         if (horaAtualHHMM() < (notifCfg.horario || "08:00")) return;
         await notificarVencimentos(false);
     }
 
-    function obterItensParaNotificacao() {
+    function obterGruposParaNotificacao() {
         const setores = notifCfg.setores || [];
-        if (!setores.length) return [];
+        const prazos = [...(notifCfg.prazos || [])].sort((a, b) => a - b);
+        if (!setores.length || !prazos.length) return [];
 
-        const { inicio, fim } = obterPeriodoRelatorio();
+        const hoje = dataHojeIso();
         const notificarTodos = setores.includes("__todos__");
+        const filtradosPorSetor = registros.filter((reg) => {
+            if (!reg.data) return false;
+            if (notificarTodos) return true;
+            const deptoNorm = normalizarTexto(reg.departamento);
+            const chave = deptoNorm || "__sem__";
+            return setores.includes(chave);
+        });
 
-        return registros
-            .filter((reg) => {
-                if (!reg.data) return false;
-                if (reg.data < inicio || reg.data > fim) return false;
-                if (notificarTodos) return true;
-
-                const deptoNorm = normalizarTexto(reg.departamento);
-                const chave = deptoNorm || "__sem__";
-                return setores.includes(chave);
-            })
-            .sort((a, b) => a.data.localeCompare(b.data) || a.descricao.localeCompare(b.descricao, "pt-BR"));
+        const grupos = [];
+        for (const dias of prazos) {
+            const limite = somarDiasIso(hoje, dias);
+            const itens = filtradosPorSetor
+                .filter((reg) => reg.data >= hoje && reg.data <= limite)
+                .sort((a, b) => a.data.localeCompare(b.data) || a.descricao.localeCompare(b.descricao, "pt-BR"));
+            if (itens.length) {
+                grupos.push({ dias, itens });
+            }
+        }
+        return grupos;
     }
 
     async function notificarVencimentos(forcar) {
@@ -531,38 +588,51 @@
             return;
         }
 
-        const itens = obterItensParaNotificacao();
-        if (!itens.length) {
-            if (forcar) atualizarUiNotificacao("Nenhum item vencendo nesse período e setores.");
+        const prazos = [...(notifCfg.prazos || [])].sort((a, b) => a - b);
+        if (!prazos.length) {
+            if (forcar) atualizarUiNotificacao("Marque pelo menos 1 prazo (1, 10, 20 ou 30 dias).");
+            return;
+        }
+
+        const grupos = obterGruposParaNotificacao();
+        if (!grupos.length) {
+            if (forcar) atualizarUiNotificacao("Nenhum item vencendo nos prazos e setores marcados.");
             return;
         }
 
         const hoje = dataHojeIso();
-        const { inicio, fim } = obterPeriodoRelatorio();
         const nomeSetores = setores.includes("__todos__")
             ? "Todos os setores"
             : setores.map((c) => (c === "__sem__" ? "Sem depto" : mapaSetoresNome.get(c) || c)).join(", ");
-        const assinatura = `${inicio}..${fim}|${setores.slice().sort().join(",")}|${itens.map((i) => `${i.codigo}:${i.data}`).join(",")}`;
+        const assinatura = grupos
+            .map((g) => `${g.dias}:${g.itens.map((i) => `${i.codigo}:${i.data}`).join(",")}`)
+            .join("|") + `||${setores.slice().sort().join(",")}`;
 
         if (!forcar && notifCfg.ultimoEnvioDia === hoje && notifCfg.ultimaAssinatura === assinatura) {
             return;
         }
 
-        const exemplos = itens
-            .slice(0, 3)
-            .map((i) => `${i.descricao} (${isoParaBr(i.data)})`)
-            .join(" • ");
-        const sobra = itens.length > 3 ? ` +${itens.length - 3}` : "";
+        let enviouAlguma = false;
+        for (const { dias, itens } of grupos) {
+            const prazoTxt = dias === 1 ? "1 dia" : `${dias} dias`;
+            const exemplos = itens
+                .slice(0, 3)
+                .map((i) => `${i.descricao} (${isoParaBr(i.data)})`)
+                .join(" • ");
+            const sobra = itens.length > 3 ? ` +${itens.length - 3}` : "";
 
-        const titulo = `${itens.length} item(ns) de ${isoParaBr(inicio)} a ${isoParaBr(fim)}`;
-        const corpo = `${nomeSetores}: ${exemplos}${sobra}`;
-        const enviou = await dispararNotificacaoSistema(titulo, corpo, "validade-periodo");
+            const titulo = `Vence em até ${prazoTxt}: ${itens.length} item(ns)`;
+            const corpo = `${nomeSetores}: ${exemplos}${sobra}`;
+            const ok = await dispararNotificacaoSistema(titulo, corpo, `validade-prazo-${dias}`);
+            if (ok) enviouAlguma = true;
+        }
 
-        if (enviou) {
+        if (enviouAlguma) {
             notifCfg.ultimoEnvioDia = hoje;
             notifCfg.ultimaAssinatura = assinatura;
             salvarNotifCfg();
-            atualizarUiNotificacao(`Alerta enviado (${itens.length} item(ns) • horário ${notifCfg.horario}).`);
+            const prazosTxt = grupos.map((g) => (g.dias === 1 ? "1d" : `${g.dias}d`)).join(", ");
+            atualizarUiNotificacao(`Alerta enviado (${prazosTxt} • horário ${notifCfg.horario}).`);
         } else if (forcar) {
             atualizarUiNotificacao("Não foi possível exibir a notificação neste aparelho.");
         }
@@ -1373,78 +1443,4 @@ th { background: #f1f5f9; }
     function salvarRegistro(manterProduto = false) {
         const cod = limparCodigo(document.getElementById("codigoInput").value);
         const desc = document.getElementById("descricaoInput").value.trim();
-        const depto = limparDepartamento(document.getElementById("departamentoInput").value);
-        const data = document.getElementById("dataValidadeInput").value;
-
-        if (!cod || !desc || !data) {
-            alert("Preencha código, descrição e data!");
-            return;
-        }
-
-        let item = produtoAtual || buscarNoCatalogo(cod);
-        if (item) {
-            item.descricao = desc;
-            if (depto) item.departamento = depto;
-        } else {
-            item = {
-                codigoInterno: cod.length < 8 ? cod : "",
-                codigosBarras: cod.length >= 8 ? [cod] : [],
-                descricao: desc,
-                departamento: depto
-            };
-            catalogo.itens.push(item);
-        }
-
-        reconstruirIndices();
-        salvarCatalogoLocal();
-        atualizarStatusCsv();
-
-        registros.unshift({
-            codigo: cod,
-            codigoInterno: item.codigoInterno || "",
-            descricao: desc,
-            departamento: item.departamento || depto || "",
-            data
-        });
-        salvarRegistrosLocal();
-        atualizarOpcoesDepartamento();
-        renderizarRegistros();
-        renderizarRelatorio();
-        atualizarFaixaVenceAmanha();
-        verificarHorarioNotificacao();
-
-        tocarBip();
-        document.getElementById("dataValidadeInput").value = "";
-        document.getElementById("dataTextoInput").value = "";
-
-        if (manterProduto) {
-            abrirEtapaData();
-            return;
-        }
-
-        produtoAtual = null;
-        document.getElementById("codigoInput").value = "";
-        mostrarEtapa("codigo", "codigoInput");
-    }
-
-    function salvarEManterProduto() {
-        salvarRegistro(true);
-    }
-
-    carregarDadosLocais();
-    setInterval(verificarHorarioNotificacao, 60000);
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) verificarHorarioNotificacao();
-    });
-    window.addEventListener("load", () => {
-        setTimeout(() => document.getElementById("codigoInput").focus(), 100);
-    });
-</script>
-
-<script>
-    if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js");
-    }
-</script>
-</body>
-</html>
+        const depto = limparDepartamento(document.
