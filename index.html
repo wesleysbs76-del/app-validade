@@ -1739,9 +1739,38 @@ th { background: #f1f5f9; }
 </script>
 
 <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut } from "https://gstatic.com";
-    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, orderBy, onSnapshot } from "https://gstatic.com";
+    const host = "www." + "gstatic.com";
+    const pasta = "/firebasejs/11.6.1/";
+    const base = "https://" + host + pasta;
+
+    const [modApp, modAuth, modDb] = await Promise.all([
+        import(base + "firebase-app.js"),
+        import(base + "firebase-auth.js"),
+        import(base + "firebase-firestore.js")
+    ]);
+
+    const { initializeApp } = modApp;
+    const {
+        getAuth,
+        onAuthStateChanged,
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signOut
+    } = modAuth;
+    const {
+        getFirestore,
+        doc,
+        getDoc,
+        setDoc,
+        collection,
+        addDoc,
+        query,
+        orderBy,
+        onSnapshot
+    } = modDb;
+
     const firebaseConfig = {
         apiKey: "COLE_AQUI",
         authDomain: "COLE_AQUI",
@@ -1765,8 +1794,8 @@ th { background: #f1f5f9; }
         try {
             await signInWithEmailAndPassword(auth, email, senha);
             status.innerText = "";
-        } catch (_) {
-            status.innerText = "E-mail ou senha inválidos.";
+        } catch (err) {
+            status.innerText = `Erro ao entrar (${err?.code || "desconhecido"}).`;
         }
     };
 
@@ -1852,7 +1881,7 @@ th { background: #f1f5f9; }
         } catch (err) {
             status.innerText = err?.code === "auth/email-already-in-use"
                 ? "Esse e-mail já tem conta. Faça login."
-                : "Não foi possível criar a conta.";
+                : `Erro ao criar conta (${err?.code || "desconhecido"}).`;
         } finally {
             criandoPerfil = false;
         }
@@ -1875,8 +1904,8 @@ th { background: #f1f5f9; }
             }
             status.innerText = "";
             await carregarPerfil(cred.user);
-        } catch (_) {
-            status.innerText = "Ative Google em Authentication → Sign-in method.";
+        } catch (err) {
+            status.innerText = `Erro no Google (${err?.code || "ative em Sign-in method"}).`;
         } finally {
             criandoPerfil = false;
         }
