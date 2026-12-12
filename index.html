@@ -26,7 +26,7 @@
         .setores-notif { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
         .setor-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 13px; font-weight: normal; background: #f8fafc; margin-bottom: 0; cursor: pointer; }
         .setor-chip input { margin: 0; }
-        .hidden { display: none; }
+        .hidden { display: none !important; }
         .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
         .badge-ok { background: #d4edda; color: #155724; }
         .badge-new { background: #f8d7da; color: #721c24; }
@@ -34,6 +34,21 @@
         .resumo-topo { background: #f1f5f9; padding: 8px 10px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
         .barra-usuario { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .barra-usuario button { margin: 0; }
+        .auth-card { border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; margin-bottom: 15px; background: #fff; }
+        .auth-topo { background: #d92d20; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; }
+        .auth-voltar { width: auto; margin: 0; padding: 4px 8px; background: transparent; color: #fff; font-size: 20px; line-height: 1; }
+        .auth-corpo { padding: 16px; }
+        .auth-corpo input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; font-size: 16px; background: #fff; }
+        .campo-senha { position: relative; margin-bottom: 10px; }
+        .campo-senha input { margin-bottom: 0; padding-right: 44px; }
+        .btn-olho { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: auto; margin: 0; padding: 6px 8px; background: transparent; color: #6b7280; display: inline-flex; align-items: center; }
+        .btn-olho svg { width: 20px; height: 20px; }
+        .btn-vermelho { background: #d92d20; color: #fff; border-radius: 8px; }
+        .auth-divisor { display: flex; align-items: center; gap: 10px; color: #6b7280; font-size: 13px; margin: 12px 0; }
+        .auth-divisor::before, .auth-divisor::after { content: ""; flex: 1; height: 1px; background: #e5e7eb; }
+        .btn-apple { background: #000; color: #fff; border-radius: 8px; }
+        .btn-google { background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 8px; }
+        .auth-link { background: transparent; color: #9a6700; font-weight: bold; font-size: 14px; margin: 6px 0 0; padding: 8px; }
         .alerta-box { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; }
         .relatorio-gerado { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-top: 10px; background: #fff; }
         .relatorio-acoes-topo { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 10px; }
@@ -71,21 +86,57 @@
 <div class="container">
     <h2 class="no-print preview-ocultar">Controle de Validade</h2>
 
-    <div id="boxLogin" class="step-box no-print">
-        <label for="loginEmail">E-mail</label>
-        <input type="text" id="loginEmail" inputmode="email" autocomplete="username" placeholder="setor@sualoja.com">
+    <div id="boxLogin" class="auth-card no-print">
+        <div class="auth-topo">
+            <button type="button" id="btnVoltarAuth" class="auth-voltar hidden" onclick="alternarTelaAuth('login')" aria-label="Voltar">&larr;</button>
+            <span id="tituloAuth">Fazer login</span>
+        </div>
 
-        <label for="loginSenha">Senha</label>
-        <input
-            type="password"
-            id="loginSenha"
-            autocomplete="current-password"
-            placeholder="Sua senha"
-            onkeydown="if (event.key === 'Enter') { event.preventDefault(); entrar(); }"
-        >
+        <div class="auth-corpo">
+            <div id="formLogin">
+                <input type="text" id="loginEmail" inputmode="email" autocomplete="username" placeholder="Email">
+                <div class="campo-senha">
+                    <input
+                        type="password"
+                        id="loginSenha"
+                        autocomplete="current-password"
+                        placeholder="Senha"
+                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); entrar(); }"
+                    >
+                    <button type="button" class="btn-olho" onclick="alternarOlho('loginSenha')" aria-label="Mostrar senha">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
+                </div>
+                <button type="button" class="btn-vermelho" onclick="entrar()">Entrar</button>
+            </div>
 
-        <button type="button" onclick="entrar()">Entrar</button>
-        <div id="statusLogin" class="hint"></div>
+            <div id="formCadastro" class="hidden">
+                <input type="text" id="cadNome" autocomplete="given-name" placeholder="Nome">
+                <input type="text" id="cadSobrenome" autocomplete="family-name" placeholder="Sobrenome">
+                <input type="text" id="cadEmail" inputmode="email" autocomplete="email" placeholder="Email">
+                <div class="campo-senha">
+                    <input type="password" id="cadSenha" autocomplete="new-password" placeholder="Senha">
+                    <button type="button" class="btn-olho" onclick="alternarOlho('cadSenha')" aria-label="Mostrar senha">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
+                </div>
+                <div class="campo-senha">
+                    <input type="password" id="cadConfirma" autocomplete="new-password" placeholder="Confirmação da senha">
+                    <button type="button" class="btn-olho" onclick="alternarOlho('cadConfirma')" aria-label="Mostrar senha">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
+                </div>
+                <button type="button" class="btn-vermelho" onclick="criarConta()">Criar conta</button>
+            </div>
+
+            <div id="statusLogin" class="hint" style="margin-top: 6px;"></div>
+
+            <div class="auth-divisor">ou</div>
+            <button type="button" class="btn-apple" onclick="entrarComApple()">Continuar com a Apple</button>
+            <button type="button" class="btn-google" onclick="entrarComGoogle()">G &nbsp;Continuar com o Google</button>
+
+            <button type="button" id="btnTrocarAuth" class="auth-link" onclick="alternarTelaAuth('cadastro')">Não tem conta? Criar conta</button>
+        </div>
     </div>
 
     <div id="barraUsuario" class="resumo-topo barra-usuario hidden no-print preview-ocultar">
@@ -523,7 +574,6 @@
         renderizarSetoresNotif();
         verificarHorarioNotificacao();
     }
-
     function aoMudarHorarioNotificacao(valor) {
         if (!/^\d{2}:\d{2}$/.test(valor || "")) return;
         notifCfg.horario = valor;
@@ -1333,7 +1383,6 @@ th { background: #f1f5f9; }
     }
 
     function mostrarEtapa(etapa, idFoco) {
-        function mostrarEtapa(etapa, idFoco) {
         document.getElementById("boxCodigo").classList.toggle("hidden", etapa !== "codigo");
         document.getElementById("boxProduto").classList.toggle("hidden", etapa !== "produto");
         document.getElementById("boxData").classList.toggle("hidden", etapa !== "data");
@@ -1691,8 +1740,8 @@ th { background: #f1f5f9; }
 
 <script type="module">
     import { initializeApp } from "https://gstatic.com";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://gstatic.com";
-    import { getFirestore, doc, getDoc, collection, addDoc, query, orderBy, onSnapshot } from "https://gstatic.com";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut } from "https://gstatic.com";
+    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, query, orderBy, onSnapshot } from "https://gstatic.com";
 
     const firebaseConfig = {
         apiKey: "COLE_AQUI",
@@ -1707,6 +1756,7 @@ th { background: #f1f5f9; }
 
     let perfilAtual = null;
     let cancelarEscuta = null;
+    let criandoPerfil = false;
 
     window.entrar = async function () {
         const email = document.getElementById("loginEmail").value.trim();
@@ -1719,6 +1769,122 @@ th { background: #f1f5f9; }
         } catch (_) {
             status.innerText = "E-mail ou senha inválidos.";
         }
+    };
+
+    window.alternarOlho = function (id) {
+        const el = document.getElementById(id);
+        if (el) el.type = el.type === "password" ? "text" : "password";
+    };
+
+    window.alternarTelaAuth = function (modo) {
+        const ehCadastro = modo === "cadastro";
+        document.getElementById("formLogin").classList.toggle("hidden", ehCadastro);
+        document.getElementById("formCadastro").classList.toggle("hidden", !ehCadastro);
+        document.getElementById("btnVoltarAuth").classList.toggle("hidden", !ehCadastro);
+        document.getElementById("tituloAuth").innerText = ehCadastro ? "Criar conta" : "Fazer login";
+        document.getElementById("btnTrocarAuth").innerText = ehCadastro ? "Já tem uma conta? Fazer login" : "Não tem conta? Criar conta";
+        document.getElementById("btnTrocarAuth").onclick = () => window.alternarTelaAuth(ehCadastro ? "login" : "cadastro");
+        document.getElementById("statusLogin").innerText = "";
+    };
+
+    async function carregarPerfil(user) {
+        const boxLogin = document.getElementById("boxLogin");
+        const appConteudo = document.getElementById("appConteudo");
+        const barraUsuario = document.getElementById("barraUsuario");
+        const boxCsv = document.getElementById("boxCsv");
+
+        const snap = await getDoc(doc(db, "usuarios", user.uid));
+        if (!snap.exists()) {
+            document.getElementById("statusLogin").innerText = "Usuário sem loja vinculada.";
+            await signOut(auth);
+            return;
+        }
+
+        perfilAtual = snap.data();
+        const ehAdmin = perfilAtual.papel === "admin";
+
+        boxLogin.classList.add("hidden");
+        appConteudo.classList.remove("hidden");
+        barraUsuario.classList.remove("hidden");
+        boxCsv.classList.toggle("hidden", !ehAdmin);
+        document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
+
+        if (cancelarEscuta) cancelarEscuta();
+        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
+        cancelarEscuta = onSnapshot(q, (lista) => {
+            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
+            atualizarOpcoesDepartamento();
+            renderizarRegistros();
+            renderizarRelatorio();
+            atualizarFaixaVenceAmanha();
+            verificarHorarioNotificacao();
+        });
+    }
+
+    window.criarConta = async function () {
+        const nome = document.getElementById("cadNome").value.trim();
+        const sobrenome = document.getElementById("cadSobrenome").value.trim();
+        const email = document.getElementById("cadEmail").value.trim();
+        const senha = document.getElementById("cadSenha").value;
+        const confirma = document.getElementById("cadConfirma").value;
+        const status = document.getElementById("statusLogin");
+
+        if (!nome || !email || senha.length < 6) {
+            status.innerText = "Preencha nome, e-mail e senha (mínimo 6 caracteres).";
+            return;
+        }
+        if (senha !== confirma) {
+            status.innerText = "As senhas não conferem.";
+            return;
+        }
+
+        criandoPerfil = true;
+        status.innerText = "Criando conta...";
+        try {
+            const cred = await createUserWithEmailAndPassword(auth, email, senha);
+            await setDoc(doc(db, "usuarios", cred.user.uid), {
+                nome: `${nome} ${sobrenome}`.trim(),
+                email,
+                lojaId: "loja_principal",
+                papel: "operador"
+            });
+            status.innerText = "";
+            await carregarPerfil(cred.user);
+        } catch (err) {
+            status.innerText = err?.code === "auth/email-already-in-use"
+                ? "Esse e-mail já tem conta. Faça login."
+                : "Não foi possível criar a conta.";
+        } finally {
+            criandoPerfil = false;
+        }
+    };
+
+    window.entrarComGoogle = async function () {
+        const status = document.getElementById("statusLogin");
+        criandoPerfil = true;
+        status.innerText = "Abrindo Google...";
+        try {
+            const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+            const ref = doc(db, "usuarios", cred.user.uid);
+            if (!(await getDoc(ref)).exists()) {
+                await setDoc(ref, {
+                    nome: cred.user.displayName || cred.user.email,
+                    email: cred.user.email || "",
+                    lojaId: "loja_principal",
+                    papel: "operador"
+                });
+            }
+            status.innerText = "";
+            await carregarPerfil(cred.user);
+        } catch (_) {
+            status.innerText = "Ative Google em Authentication → Sign-in method.";
+        } finally {
+            criandoPerfil = false;
+        }
+    };
+
+    window.entrarComApple = function () {
+        document.getElementById("statusLogin").innerText = "Login Apple entra na etapa da loja; use e-mail ou Google agora.";
     };
 
     window.sair = async function () {
@@ -1755,32 +1921,8 @@ th { background: #f1f5f9; }
             return;
         }
 
-        const snap = await getDoc(doc(db, "usuarios", user.uid));
-        if (!snap.exists()) {
-            document.getElementById("statusLogin").innerText = "Usuário sem loja vinculada.";
-            await signOut(auth);
-            return;
-        }
-
-        perfilAtual = snap.data();
-        const ehAdmin = perfilAtual.papel === "admin";
-
-        boxLogin.classList.add("hidden");
-        appConteudo.classList.remove("hidden");
-        barraUsuario.classList.remove("hidden");
-        boxCsv.classList.toggle("hidden", !ehAdmin);
-        document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
-
-        if (cancelarEscuta) cancelarEscuta();
-        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
-        cancelarEscuta = onSnapshot(q, (lista) => {
-            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
-            atualizarOpcoesDepartamento();
-            renderizarRegistros();
-            renderizarRelatorio();
-            atualizarFaixaVenceAmanha();
-            verificarHorarioNotificacao();
-        });
+        if (criandoPerfil) return;
+        await carregarPerfil(user);
     });
 </script>
 
