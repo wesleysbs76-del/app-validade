@@ -158,6 +158,7 @@
                     <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
                     Ativar notificações
                 </label>
+                <label class="setor-chip"><input type="checkbox" id="notifPrazoTodos" onchange="alternarTodosPrazosNotif(this.checked)"><span>Todos</span></label>
                 <label class="setor-chip"><input type="checkbox" data-notif-prazo="1" onchange="alternarPrazoNotif(1, this.checked)"><span>1 dia</span></label>
                 <label class="setor-chip"><input type="checkbox" data-notif-prazo="10" onchange="alternarPrazoNotif(10, this.checked)"><span>10 dias</span></label>
                 <label class="setor-chip"><input type="checkbox" data-notif-prazo="20" onchange="alternarPrazoNotif(20, this.checked)"><span>20 dias</span></label>
@@ -200,7 +201,7 @@
 
     <div class="step-box no-print">
         <label>Catálogo CSV</label>
-        <button type="button" class="ghost" onclick="document.getElementById('csvInput').click()">Importar planilha CSV</button>
+        <button type="button" class="ghost" onclick="abrirSeletorCsv()">Importar planilha CSV</button>
         <input type="file" id="csvInput" class="hidden" accept="*/*" onchange="importarPlanilhaCsv(event)">
         <div id="statusCsv" class="hint">Nenhum CSV importado ainda.</div>
     </div>
@@ -355,6 +356,11 @@
             chk.checked = selecionados.has(Number(chk.dataset.notifPrazo));
         });
 
+        const chkTodos = document.getElementById("notifPrazoTodos");
+        if (chkTodos) {
+            chkTodos.checked = PRAZOS_NOTIF_VALIDOS.every((d) => selecionados.has(d));
+        }
+
         const resumo = document.getElementById("resumoPrazosNotif");
         if (!resumo) return;
 
@@ -363,8 +369,21 @@
             resumo.innerText = "Nenhum prazo marcado: nenhuma notificação será enviada.";
             return;
         }
+        if (ordenados.length === PRAZOS_NOTIF_VALIDOS.length) {
+            resumo.innerText = "Avisando diariamente para: Todos (1, 10, 20 e 30 dias).";
+            return;
+        }
         const textos = ordenados.map((d) => (d === 1 ? "1 dia" : `${d} dias`));
         resumo.innerText = `Avisando diariamente para: ${textos.join(", ")}.`;
+    }
+
+    function alternarTodosPrazosNotif(marcado) {
+        notifCfg.prazos = marcado ? [...PRAZOS_NOTIF_VALIDOS] : [];
+        notifCfg.ultimoEnvioDia = "";
+        notifCfg.ultimaAssinatura = "";
+        salvarNotifCfg();
+        renderizarPrazosNotif();
+        verificarHorarioNotificacao();
     }
 
     function alternarPrazoNotif(dias, marcado) {
@@ -590,7 +609,7 @@
 
         const prazos = [...(notifCfg.prazos || [])].sort((a, b) => a - b);
         if (!prazos.length) {
-            if (forcar) atualizarUiNotificacao("Marque pelo menos 1 prazo (1, 10, 20 ou 30 dias).");
+            if (forcar) atualizarUiNotificacao("Marque Todos ou pelo menos 1 prazo (1, 10, 20 ou 30 dias).");
             return;
         }
 
@@ -732,7 +751,6 @@
             localStorage.setItem(CHAVE_CATALOGO, JSON.stringify(catalogo.itens));
             return true;
         } catch (_) {
-            alert("Catálogo grande demais para salvar no navegador deste aparelho. Use o Firestore para manter fixo.");
             return false;
         }
     }
@@ -981,6 +999,30 @@ th { background: #f1f5f9; }
         verificarHorarioNotificacao();
     }
 
+    function abrirSeletorCsv() {
+        const input = document.getElementById("csvInput");
+        input.value = "";
+        input.click();
+    }
+
+    function lerTextoArquivo(file) {
+        if (file.arrayBuffer) {
+            return file.arrayBuffer().then((buffer) => {
+                let texto = new TextDecoder("utf-8").decode(buffer);
+                if (texto.includes("\uFFFD")) {
+                    texto = new TextDecoder("windows-1252").decode(buffer);
+                }
+                return texto;
+            });
+        }
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(reader.error || new Error("Falha ao ler arquivo."));
+            reader.readAsText(file, "UTF-8");
+        });
+    }
+
     function dividirLinhaCsv(linha, sep) {
         const cols = [];
         let atual = "";
@@ -1006,13 +1048,25 @@ th { background: #f1f5f9; }
         return cols;
     }
 
+    function detectarSeparadorCsv(linha) {
+        const qtdPontoVirgula = (linha.match(/;/g) || []).length;
+        const qtdVirgula = (linha.match(/,/g) || []).length;
+        const qtdTab = (linha.match(/\t/g) || []).length;
+        if (qtdTab > qtdPontoVirgula && qtdTab > qtdVirgula) return "\t";
+        return qtdPontoVirgula >= qtdVirgula ? ";" : ",";
+    }
+
     function mapearColunas(cabecalho) {
         const norm = cabecalho.map((c) => normalizarTexto(c));
         const achar = (testes, fallback) => {
             const idx = norm.findIndex((c) => testes.some((t) => c.includes(t)));
             return idx >= 0 ? idx : fallback;
         };
+        const temCabecalho = norm.some((c) =>
+            ["barras", "ean", "gtin", "interno", "descri", "produdo", "produto", "nome", "depart", "setor"].some((t) => c.includes(t))
+        );
         return {
+            temCabecalho,
             idxBarras: achar(["barras", "ean", "gtin"], 0),
             idxInterno: achar(["interno", "sku", "plu"], 1),
             idxDesc: achar(["descri", "produdo", "produto", "nome"], 2),
@@ -1024,24 +1078,23 @@ th { background: #f1f5f9; }
         const file = event.target.files[0];
         if (!file) return;
 
-        try {
-            const buffer = await file.arrayBuffer();
-            let texto = new TextDecoder("utf-8").decode(buffer);
-            if (texto.includes("\uFFFD")) {
-                texto = new TextDecoder("windows-1252").decode(buffer);
-            }
+        document.getElementById("statusCsv").innerText = "Lendo planilha...";
 
+        try {
+            const texto = await lerTextoArquivo(file);
             const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/);
-            const primeira = linhas.find((l) => l.trim().length > 0);
-            if (!primeira) {
+            const idxPrimeira = linhas.findIndex((l) => l.trim().length > 0);
+            if (idxPrimeira < 0) {
                 alert("Arquivo CSV vazio.");
+                atualizarStatusCsv();
                 return;
             }
 
-            const sep = primeira.includes(";") ? ";" : ",";
+            const primeira = linhas[idxPrimeira];
+            const sep = detectarSeparadorCsv(primeira);
             const colsCab = dividirLinhaCsv(primeira, sep);
             const mapa = mapearColunas(colsCab);
-            const inicio = linhas.indexOf(primeira) + 1;
+            const inicio = mapa.temCabecalho ? idxPrimeira + 1 : idxPrimeira;
 
             let importados = 0;
             let atualizados = 0;
@@ -1071,6 +1124,7 @@ th { background: #f1f5f9; }
 
                 if (idx >= 0) {
                     const item = catalogo.itens[idx];
+                    if (!Array.isArray(item.codigosBarras)) item.codigosBarras = [];
                     if (codigoBarras && !item.codigosBarras.includes(codigoBarras)) {
                         item.codigosBarras.push(codigoBarras);
                     }
@@ -1099,11 +1153,13 @@ th { background: #f1f5f9; }
             }
 
             reconstruirIndices();
-            salvarCatalogoLocal();
+            const salvou = salvarCatalogoLocal();
             tocarBip();
-            atualizarStatusCsv(`Importado: ${importados} novos, ${atualizados} atualizados, ${ignorados} linhas vazias.`);
+            const avisoMemoria = salvou ? "" : " (ativo agora; memória do navegador cheia ao fechar)";
+            atualizarStatusCsv(`Importado: ${importados} novos, ${atualizados} atualizados, ${ignorados} linhas vazias${avisoMemoria}.`);
         } catch (err) {
             alert("Erro ao ler CSV: " + (err?.message || err));
+            atualizarStatusCsv();
         } finally {
             event.target.value = "";
         }
@@ -1375,72 +1431,3 @@ th { background: #f1f5f9; }
         const limpo = fala
             .toLowerCase()
             .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .trim();
-
-        const numMatch = limpo.match(/(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?/);
-        if (numMatch) {
-            const ano = numMatch[3] || new Date().getFullYear();
-            return montarIso(numMatch[1], numMatch[2], ano);
-        }
-
-        const extMatch = limpo.match(/(\d{1,2})\s*(?:de\s*)?([a-z]+)(?:\s*(?:de\s*)?(\d{2,4}))?/);
-        if (extMatch && MESES[extMatch[2]]) {
-            const ano = extMatch[3] || new Date().getFullYear();
-            return montarIso(extMatch[1], MESES[extMatch[2]], ano);
-        }
-
-        return null;
-    }
-
-    function ditarDataPorVoz() {
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        const status = document.getElementById("statusVoz");
-        const btn = document.getElementById("btnVoz");
-
-        if (!SpeechRecognition) {
-            status.innerText = "Voz direta indisponível aqui. Toque no campo acima e use o microfone do teclado.";
-            document.getElementById("dataTextoInput").focus();
-            return;
-        }
-
-        const rec = new SpeechRecognition();
-        rec.lang = "pt-BR";
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-
-        btn.disabled = true;
-        status.innerText = "Ouvindo... fale a data de validade.";
-
-        rec.onresult = (event) => {
-            const texto = event.results[0][0].transcript;
-            const iso = interpretarDataFalada(texto);
-            if (iso) {
-                definirDataIso(iso);
-                tocarBip();
-                status.innerText = `Reconhecido: "${texto}" -> ${isoParaBr(iso)}`;
-            } else {
-                status.innerText = `Ouvi "${texto}", mas não entendi a data. Tente de novo ou digite.`;
-            }
-        };
-
-        rec.onerror = (event) => {
-            status.innerText = `Erro na voz (${event.error}). Pode digitar ou usar o microfone do teclado.`;
-        };
-
-        rec.onend = () => {
-            btn.disabled = false;
-        };
-
-        rec.start();
-    }
-
-    function somarDias(dias) {
-        const iso = somarDiasIso(dataHojeIso(), dias);
-        definirDataIso(iso);
-    }
-
-    function salvarRegistro(manterProduto = false) {
-        const cod = limparCodigo(document.getElementById("codigoInput").value);
-        const desc = document.getElementById("descricaoInput").value.trim();
-        const depto = limparDepartamento(document.
