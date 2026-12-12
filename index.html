@@ -1,3 +1,109 @@
+<script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://gstatic.com";
+    import { getFirestore, doc, getDoc, collection, addDoc, query, orderBy, onSnapshot } from "https://gstatic.com";
+
+    const firebaseConfig = {
+        apiKey: "COLE_AQUI",
+        authDomain: "COLE_AQUI",
+        projectId: "COLE_AQUI",
+        appId: "COLE_AQUI"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let perfilAtual = null;
+    let cancelarEscuta = null;
+
+    window.entrar = async function () {
+        const email = document.getElementById("loginEmail").value.trim();
+        const senha = document.getElementById("loginSenha").value;
+        const status = document.getElementById("statusLogin");
+        status.innerText = "Entrando...";
+        try {
+            await signInWithEmailAndPassword(auth, email, senha);
+        } catch (_) {
+            status.innerText = "E-mail ou senha inválidos.";
+        }
+    };
+
+    window.sair = async function () {
+        if (cancelarEscuta) {
+            cancelarEscuta();
+            cancelarEscuta = null;
+        }
+        await signOut(auth);
+    };
+
+    window.gravarValidadeNuvem = async function (registro) {
+        if (!perfilAtual) return false;
+        await addDoc(collection(db, "lojas", perfilAtual.lojaId, "validades"), {
+            ...registro,
+            criadoPorUid: auth.currentUser.uid,
+            criadoPorNome: perfilAtual.nome || auth.currentUser.email,
+            criadoEm: Date.now()
+        });
+        return true;
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+        const boxLogin = document.getElementById("boxLogin");
+        const appConteudo = document.getElementById("appConteudo");
+        const barraUsuario = document.getElementById("barraUsuario");
+        const boxCsv = document.getElementById("boxCsv");
+
+        if (!user) {
+            perfilAtual = null;
+            boxLogin.classList.remove("hidden");
+            appConteudo.classList.add("hidden");
+            barraUsuario.classList.add("hidden");
+            boxCsv.classList.add("hidden");
+            return;
+        }
+
+        const snap = await getDoc(doc(db, "usuarios", user.uid));
+        if (!snap.exists()) {
+            document.getElementById("statusLogin").innerText = "Usuário sem loja vinculada.";
+            await signOut(auth);
+            return;
+        }
+
+        perfilAtual = snap.data();
+        const ehAdmin = perfilAtual.papel === "admin";
+
+        boxLogin.classList.add("hidden");
+        appConteudo.classList.remove("hidden");
+        barraUsuario.classList.remove("hidden");
+        boxCsv.classList.toggle("hidden", !ehAdmin);
+        document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
+
+        if (cancelarEscuta) cancelarEscuta();
+        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
+        cancelarEscuta = onSnapshot(q, (lista) => {
+            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
+            atualizarOpcoesDepartamento();
+            renderizarRegistros();
+            renderizarRelatorio();
+            atualizarFaixaVenceAmanha();
+            verificarHorarioNotificacao();
+        });
+    });
+</script>
+Use o código com cuidado.
+
+4. Dois cuidados para não se enganar
+
+• Esconder #boxCsv organiza a tela, não substitui atualização geral: o botão Importar planilha CSV só mexe no aparelho onde você clicou. Para atualizar todos os celulares, você continua trocando o catalogo.csv no GitHub (e depois no Firebase Storage por lojaId).
+• Em salvarRegistro(): chame window.gravarValidadeNuvem(...) em vez de só dar registros.unshift(...) — o onSnapshot já devolve o item salvo para o seu celular e para o resto da loja.
+Se quiser, me diga qual parte prefere que eu entregue pronta agora:
+Só o trecho exato de salvarRegistro() ligado no gravarValidadeNuvemO carregarDadosLocais() puxando ./catalogo.csv sempre ao abrir
+Testar sem personalização
+
+VOU ENVIAR O MEU CODIGO E VOCE ATUALIZA ESSES CODIGOS QUE VOCE CRIOU DENTRO DO MEU CODIGO SEM ALTERARO QUE EU JA TENHO
+
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -119,124 +225,274 @@
         <input type="date" id="dataValidadeInput" onchange="aoEscolherCalendario(this.value)">
 
         <div style="margin-bottom: 10px;">
-            <button type="button" class="small-btn" onclick="somarDias(1)">+1 dia</button>
-            <button type="button" class="small-btn" onclick="somarDias(3)">+3 dias</button>
-            <button type="button" class="small-btn" onclick="somarDias(7)">+7 dias</button>
-            <button type="button" class="small-btn" onclick="somarDias(15)">+15 dias</button>
-        </div>
 
-        <button type="button" onclick="salvarRegistro()">Salvar Validade</button>
-        <button type="button" class="secondary" onclick="salvarEManterProduto()">Salvar e Ler Próxima Data (Rajada)</button>
-        <button type="button" class="ghost" onclick="voltarParaProduto()">Voltar ao produto</button>
+Aqui está o index.html completo com o que você já tinha preservado, somando login (#boxLogin + #barraUsuario), #boxCsv liberado só para admin, gravação em lojas/{lojaId}/validades e ./catalogo.csv atualizando ao abrir.
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Validade - Protótipo</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0d6efd">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background: #f4f6f9; color: #333; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #1a73e8; text-align: center; }
+        .step-box { border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; }
+        input[type="text"], input[type="password"], input[type="date"], input[type="time"], select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; background: white; }
+        button { width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+        button.secondary { background: #34a853; }
+        button.ghost { background: #eef2f7; color: #1f2937; }
+        button.small-btn { width: auto; padding: 8px 12px; font-size: 14px; background: #5f6368; display: inline-block; margin-right: 5px; }
+        button.small-btn.ativo { background: #1a73e8; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .notif-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+        .notif-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; font-size: 14px; margin-bottom: 0; cursor: pointer; }
+        .notif-toggle input { margin: 0; }
+        .setores-notif { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+        .setor-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 999px; font-size: 13px; font-weight: normal; background: #f8fafc; margin-bottom: 0; cursor: pointer; }
+        .setor-chip input { margin: 0; }
+        .hidden { display: none; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+        .badge-ok { background: #d4edda; color: #155724; }
+        .badge-new { background: #f8d7da; color: #721c24; }
+        .hint { font-size: 12px; color: #5f6368; margin: -4px 0 10px; }
+        .resumo-topo { background: #f1f5f9; padding: 8px 10px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
+        .barra-usuario { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .barra-usuario button { margin: 0; }
+        .alerta-box { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; }
+        .relatorio-gerado { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-top: 10px; background: #fff; }
+        .relatorio-acoes-topo { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 10px; }
+        .icon-btn { width: auto; padding: 8px 10px; margin: 0; background: #eef2f7; color: #1f2937; border: 1px solid #cbd5e1; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
+        .icon-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+        .relatorio-cabecalho { margin-bottom: 10px; }
+        .relatorio-cabecalho h3 { margin: 0 0 4px; font-size: 16px; }
+        .relatorio-cabecalho p { margin: 0; font-size: 12px; color: #475569; }
+        .tabela-relatorio { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        .tabela-relatorio th, .tabela-relatorio td { border: 1px solid #d1d5db; padding: 6px; text-align: left; }
+        .tabela-relatorio th { background: #f1f5f9; }
+        .linha-vencida td { background: #fef2f2; }
+        .chk-print { display: none; }
+        .modo-preview .preview-ocultar { display: none !important; }
+        .modo-preview #painelRelatorioGerado { border: 2px solid #1a73e8; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
+        .modo-preview .chk-print { display: table-cell; width: 28px; text-align: center; }
+
+        @media print {
+            body { background: #fff; color: #000; padding: 0; font-size: 11pt; }
+            .container { max-width: none; box-shadow: none; padding: 0; border-radius: 0; }
+            .no-print { display: none !important; }
+            #boxRelatorio, #painelRelatorioGerado { display: block !important; border: none; padding: 0; margin: 0; box-shadow: none; }
+            .relatorio-cabecalho h3 { margin: 0 0 4px; font-size: 14pt; }
+            .relatorio-cabecalho p { margin: 0; font-size: 10pt; color: #333; }
+            .tabela-relatorio { font-size: 10pt; }
+            .tabela-relatorio th, .tabela-relatorio td { border: 1px solid #666; padding: 5px 6px; }
+            .linha-vencida td { background: #f3f4f6; }
+            .chk-print { display: table-cell; width: 28px; text-align: center; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 class="no-print preview-ocultar">Controle de Validade</h2>
+
+    <div id="boxLogin" class="step-box no-print">
+        <label for="loginEmail">E-mail</label>
+        <input type="text" id="loginEmail" inputmode="email" autocomplete="username" placeholder="setor@sualoja.com">
+
+        <label for="loginSenha">Senha</label>
+        <input
+            type="password"
+            id="loginSenha"
+            autocomplete="current-password"
+            placeholder="Sua senha"
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); entrar(); }"
+        >
+
+        <button type="button" onclick="entrar()">Entrar</button>
+        <div id="statusLogin" class="hint"></div>
     </div>
 
-    <div id="boxRelatorio" class="step-box">
-        <div class="no-print preview-ocultar">
-            <label>Relatório de Vencimentos</label>
+    <div id="barraUsuario" class="resumo-topo barra-usuario hidden no-print preview-ocultar">
+        <span id="infoUsuario"></span>
+        <button type="button" class="small-btn" onclick="sair()">Sair</button>
+    </div>
+
+    <div id="appConteudo" class="hidden">
+        <div id="faixaAmanha" class="alerta-box hidden no-print preview-ocultar"></div>
+
+        <div id="boxCodigo" class="step-box no-print preview-ocultar">
+            <label for="codigoInput">1. Código de Barras ou Código Interno</label>
+            <div id="reader" style="width: 100%; margin-bottom: 10px;"></div>
+            <button type="button" id="btnLerCamera" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
+            <button type="button" id="btnFecharCamera" class="ghost hidden" onclick="pararScannerSeAtivo()">Fechar Câmera</button>
+            <button type="button" class="ghost" onclick="document.getElementById('fotoCodigoInput').click()">Ler Código por Foto</button>
+            <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" capture="environment" onchange="lerCodigoPorFoto(event)">
+            <input
+                type="text"
+                id="codigoInput"
+                inputmode="numeric"
+                placeholder="Bipe ou digite (ex: 10006)"
+                autofocus
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); continuarDoCodigo(); }"
+            >
+            <button type="button" class="secondary" onclick="continuarDoCodigo()">Continuar</button>
+        </div>
+
+        <div id="boxProduto" class="step-box hidden no-print preview-ocultar">
+            <span id="statusBadge" class="badge"></span>
+            <label for="descricaoInput">2. Descrição do Produto</label>
+            <input type="text" id="descricaoInput" placeholder="Nome do produto">
+
+            <label for="departamentoInput">Departamento (opcional)</label>
+            <input type="text" id="departamentoInput" list="listaDepartamentos" placeholder="Ex: mercearia doce, acougue, frios">
+            <datalist id="listaDepartamentos"></datalist>
+
+            <button type="button" class="secondary" onclick="continuarParaData()">Continuar</button>
+            <button type="button" class="ghost" onclick="voltarParaCodigo()">Trocar código</button>
+        </div>
+
+        <div id="boxData" class="step-box hidden no-print preview-ocultar">
+            <div id="resumoProduto" class="resumo-topo"></div>
+            <label for="dataTextoInput">3. Data de Validade</label>
+            <input
+                type="text"
+                id="dataTextoInput"
+                inputmode="numeric"
+                placeholder="Digite DD/MM/AAAA (ex: 150327)"
+                oninput="aoDigitarData(this.value)"
+            >
+            <button type="button" class="secondary" id="btnVoz" onclick="ditarDataPorVoz()">Falar Data (Voz)</button>
+            <div id="statusVoz" class="hint">Ex.: "15/03/2027" ou "15 de março de 2027"</div>
+
+            <label for="dataValidadeInput">Ou escolha no calendário</label>
+            <input type="date" id="dataValidadeInput" onchange="aoEscolherCalendario(this.value)">
+
             <div style="margin-bottom: 10px;">
-                <button type="button" class="small-btn" data-dias="1" onclick="selecionarPrazoRelatorio(1)">1 dia</button>
-                <button type="button" class="small-btn ativo" data-dias="10" onclick="selecionarPrazoRelatorio(10)">10 dias</button>
-                <button type="button" class="small-btn" data-dias="20" onclick="selecionarPrazoRelatorio(20)">20 dias</button>
-                <button type="button" class="small-btn" data-dias="30" onclick="selecionarPrazoRelatorio(30)">30 dias</button>
+                <button type="button" class="small-btn" onclick="somarDias(1)">+1 dia</button>
+                <button type="button" class="small-btn" onclick="somarDias(3)">+3 dias</button>
+                <button type="button" class="small-btn" onclick="somarDias(7)">+7 dias</button>
+                <button type="button" class="small-btn" onclick="somarDias(15)">+15 dias</button>
             </div>
 
-            <div class="grid-2">
-                <div>
-                    <label for="dataInicioRelatorio">Data inicial</label>
-                    <input type="date" id="dataInicioRelatorio" onchange="aoMudarPeriodoManual()">
-                </div>
-                <div>
-                    <label for="dataFimRelatorio">Data final</label>
-                    <input type="date" id="dataFimRelatorio" onchange="aoMudarPeriodoManual()">
-                </div>
-            </div>
-
-            <label for="filtroDeptoRelatorio">Departamento</label>
-            <select id="filtroDeptoRelatorio" onchange="aoMudarFiltroRelatorio()">
-                <option value="__todos__">Todos os departamentos</option>
-            </select>
-
-            <div class="notif-linha">
-                <label class="notif-toggle">
-                    <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
-                    Ativar notificações
-                </label>
-                <label class="setor-chip"><input type="checkbox" id="notifPrazoTodos" onchange="alternarTodosPrazosNotif(this.checked)"><span>Todos</span></label>
-                <label class="setor-chip"><input type="checkbox" data-notif-prazo="1" onchange="alternarPrazoNotif(1, this.checked)"><span>1 dia</span></label>
-                <label class="setor-chip"><input type="checkbox" data-notif-prazo="10" onchange="alternarPrazoNotif(10, this.checked)"><span>10 dias</span></label>
-                <label class="setor-chip"><input type="checkbox" data-notif-prazo="20" onchange="alternarPrazoNotif(20, this.checked)"><span>20 dias</span></label>
-                <label class="setor-chip"><input type="checkbox" data-notif-prazo="30" onchange="alternarPrazoNotif(30, this.checked)"><span>30 dias</span></label>
-            </div>
-            <div id="resumoPrazosNotif" class="hint">Nenhum prazo marcado: nenhuma notificação será enviada.</div>
-
-            <label>Setores para notificação (marque Todos ou 1+)</label>
-            <div id="listaSetoresNotif" class="setores-notif"></div>
-            <div id="resumoSetoresNotif" class="hint">Nenhum setor marcado: nenhuma notificação será enviada.</div>
-
-            <label for="horarioNotificacao">Horário diário da notificação</label>
-            <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
-            <div id="statusNotificacao" class="hint">Desativadas.</div>
-            <button type="button" id="btnEnviarNotifAgora" class="secondary hidden" onclick="notificarVencimentos(true)">Enviar notificação agora</button>
-
-            <label>Gerar arquivo ou relatório</label>
-            <div class="grid-2">
-                <button type="button" onclick="gerarPdfRelatorio()">PDF</button>
-                <button type="button" class="secondary" onclick="exportarExcelRelatorio()">Excel</button>
-                <button type="button" class="ghost" onclick="exportarWordRelatorio()">Word</button>
-                <button type="button" class="ghost" onclick="gerarRelatorio()">Gerar relatório</button>
-            </div>
-            <div id="resumoRelatorio" class="hint"></div>
+            <button type="button" onclick="salvarRegistro()">Salvar Validade</button>
+            <button type="button" class="secondary" onclick="salvarEManterProduto()">Salvar e Ler Próxima Data (Rajada)</button>
+            <button type="button" class="ghost" onclick="voltarParaProduto()">Voltar ao produto</button>
         </div>
 
-        <div id="painelRelatorioGerado" class="relatorio-gerado hidden">
-            <div class="relatorio-acoes-topo no-print">
-                <button type="button" id="btnVisualizarImpressao" class="icon-btn" title="Visualizar impressão" aria-label="Visualizar impressão" onclick="alternarVisualizarImpressao()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                    <span id="txtVisualizarImpressao">Visualizar impressão</span>
-                </button>
-                <button type="button" class="icon-btn" title="Imprimir relatório" aria-label="Imprimir relatório" onclick="imprimirRelatorio()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                        <rect x="6" y="14" width="12" height="8"></rect>
-                    </svg>
-                    <span>Imprimir</span>
-                </button>
+        <div id="boxRelatorio" class="step-box">
+            <div class="no-print preview-ocultar">
+                <label>Relatório de Vencimentos</label>
+                <div style="margin-bottom: 10px;">
+                    <button type="button" class="small-btn" data-dias="1" onclick="selecionarPrazoRelatorio(1)">1 dia</button>
+                    <button type="button" class="small-btn ativo" data-dias="10" onclick="selecionarPrazoRelatorio(10)">10 dias</button>
+                    <button type="button" class="small-btn" data-dias="20" onclick="selecionarPrazoRelatorio(20)">20 dias</button>
+                    <button type="button" class="small-btn" data-dias="30" onclick="selecionarPrazoRelatorio(30)">30 dias</button>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label for="dataInicioRelatorio">Data inicial</label>
+                        <input type="date" id="dataInicioRelatorio" onchange="aoMudarPeriodoManual()">
+                    </div>
+                    <div>
+                        <label for="dataFimRelatorio">Data final</label>
+                        <input type="date" id="dataFimRelatorio" onchange="aoMudarPeriodoManual()">
+                    </div>
+                </div>
+
+                <label for="filtroDeptoRelatorio">Departamento</label>
+                <select id="filtroDeptoRelatorio" onchange="aoMudarFiltroRelatorio()">
+                    <option value="__todos__">Todos os departamentos</option>
+                </select>
+
+                <div class="notif-linha">
+                    <label class="notif-toggle">
+                        <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
+                        Ativar notificações
+                    </label>
+                    <label class="setor-chip"><input type="checkbox" id="notifPrazoTodos" onchange="alternarTodosPrazosNotif(this.checked)"><span>Todos</span></label>
+                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="1" onchange="alternarPrazoNotif(1, this.checked)"><span>1 dia</span></label>
+                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="10" onchange="alternarPrazoNotif(10, this.checked)"><span>10 dias</span></label>
+                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="20" onchange="alternarPrazoNotif(20, this.checked)"><span>20 dias</span></label>
+                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="30" onchange="alternarPrazoNotif(30, this.checked)"><span>30 dias</span></label>
+                </div>
+                <div id="resumoPrazosNotif" class="hint">Nenhum prazo marcado: nenhuma notificação será enviada.</div>
+
+                <label>Setores para notificação (marque Todos ou 1+)</label>
+                <div id="listaSetoresNotif" class="setores-notif"></div>
+                <div id="resumoSetoresNotif" class="hint">Nenhum setor marcado: nenhuma notificação será enviada.</div>
+
+                <label for="horarioNotificacao">Horário diário da notificação</label>
+                <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
+                <div id="statusNotificacao" class="hint">Desativadas.</div>
+                <button type="button" id="btnEnviarNotifAgora" class="secondary hidden" onclick="notificarVencimentos(true)">Enviar notificação agora</button>
+
+                <label>Gerar arquivo ou relatório</label>
+                <div class="grid-2">
+                    <button type="button" onclick="gerarPdfRelatorio()">PDF</button>
+                    <button type="button" class="secondary" onclick="exportarExcelRelatorio()">Excel</button>
+                    <button type="button" class="ghost" onclick="exportarWordRelatorio()">Word</button>
+                    <button type="button" class="ghost" onclick="gerarRelatorio()">Gerar relatório</button>
+                </div>
+                <div id="resumoRelatorio" class="hint"></div>
             </div>
 
-            <div class="relatorio-cabecalho">
-                <h3>Conferência de Validade</h3>
-                <p id="relatorioMetaPrint"></p>
-            </div>
+            <div id="painelRelatorioGerado" class="relatorio-gerado hidden">
+                <div class="relatorio-acoes-topo no-print">
+                    <button type="button" id="btnVisualizarImpressao" class="icon-btn" title="Visualizar impressão" aria-label="Visualizar impressão" onclick="alternarVisualizarImpressao()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span id="txtVisualizarImpressao">Visualizar impressão</span>
+                    </button>
+                    <button type="button" class="icon-btn" title="Imprimir relatório" aria-label="Imprimir relatório" onclick="imprimirRelatorio()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                        <span>Imprimir</span>
+                    </button>
+                </div>
 
-            <table class="tabela-relatorio">
-                <thead>
-                    <tr>
-                        <th class="chk-print">OK</th>
-                        <th>Validade</th>
-                        <th>Produto</th>
-                        <th>Código</th>
-                        <th>Depto</th>
-                    </tr>
-                </thead>
-                <tbody id="corpoRelatorio"></tbody>
-            </table>
+                <div class="relatorio-cabecalho">
+                    <h3>Conferência de Validade</h3>
+                    <p id="relatorioMetaPrint"></p>
+                </div>
+
+                <table class="tabela-relatorio">
+                    <thead>
+                        <tr>
+                            <th class="chk-print">OK</th>
+                            <th>Validade</th>
+                            <th>Produto</th>
+                            <th>Código</th>
+                            <th>Depto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoRelatorio"></tbody>
+                </table>
+            </div>
         </div>
-    </div>
 
-    <div class="step-box no-print preview-ocultar">
-        <label>Catálogo CSV</label>
-        <button type="button" class="ghost" onclick="abrirSeletorCsv()">Importar planilha CSV</button>
-        <input type="file" id="csvInput" class="hidden" accept="*/*" onchange="importarPlanilhaCsv(event)">
-        <div id="statusCsv" class="hint">Nenhum CSV importado ainda.</div>
-    </div>
+        <div id="boxCsv" class="step-box hidden no-print preview-ocultar">
+            <label>Catálogo CSV</label>
+            <button type="button" class="ghost" onclick="abrirSeletorCsv()">Importar planilha CSV</button>
+            <input type="file" id="csvInput" class="hidden" accept="*/*" onchange="importarPlanilhaCsv(event)">
+            <div id="statusCsv" class="hint">Nenhum CSV importado ainda.</div>
+        </div>
 
-    <div class="step-box no-print preview-ocultar">
-        <label>Itens Registrados Hoje:</label>
-        <ul id="listaRegistros" style="padding-left: 20px; font-size: 14px;"></ul>
+        <div class="step-box no-print preview-ocultar">
+            <label>Itens Registrados Hoje:</label>
+            <ul id="listaRegistros" style="padding-left: 20px; font-size: 14px;"></ul>
+        </div>
     </div>
 </div>
 
@@ -1042,19 +1298,19 @@ th { background: #f1f5f9; }
 
         reconstruirIndices();
 
-        if (catalogo.itens.length <= 2) {
-            try {
-                const resp = await fetch("./catalogo.csv", { cache: "no-store" });
-                if (resp.ok) {
-                    const buffer = await resp.arrayBuffer();
-                    let texto = new TextDecoder("utf-8").decode(buffer);
-                    if (texto.includes("\uFFFD")) {
-                        texto = new TextDecoder("windows-1252").decode(buffer);
-                    }
-                    aplicarTextoCsv(texto);
+        try {
+            const resp = await fetch("./catalogo.csv", { cache: "no-store" });
+            if (resp.ok) {
+                const buffer = await resp.arrayBuffer();
+                let texto = new TextDecoder("utf-8").decode(buffer);
+                if (texto.includes("\uFFFD")) {
+                    texto = new TextDecoder("windows-1252").decode(buffer);
                 }
-            } catch (_) {}
-        }
+                catalogo.itens = [];
+                reconstruirIndices();
+                aplicarTextoCsv(texto);
+            }
+        } catch (_) {}
 
         if (!catalogo.itens.length) {
             catalogo.itens = [
@@ -1307,6 +1563,7 @@ th { background: #f1f5f9; }
     }
 
     function mostrarEtapa(etapa, idFoco) {
+       function mostrarEtapa(etapa, idFoco) {
         document.getElementById("boxCodigo").classList.toggle("hidden", etapa !== "codigo");
         document.getElementById("boxProduto").classList.toggle("hidden", etapa !== "produto");
         document.getElementById("boxData").classList.toggle("hidden", etapa !== "data");
@@ -1345,307 +1602,416 @@ th { background: #f1f5f9; }
     }
 
     async function iniciarScannerBarras() {
-    prepararAudio();
-    const btn = document.getElementById("btnLerCamera");
-    btn.disabled = true;
-    btn.innerText = "Abrindo câmera...";
+        prepararAudio();
+        const btn = document.getElementById("btnLerCamera");
+        btn.disabled = true;
+        btn.innerText = "Abrindo câmera...";
 
-    try {
-        await carregarLeitorBarras();
-        await pararScannerSeAtivo();
+        try {
+            await carregarLeitorBarras();
+            await pararScannerSeAtivo();
 
-        leituraTravada = false;
-        html5QrCode = new Html5Qrcode("reader");
-        const camera = await escolherCameraTraseira();
+            leituraTravada = false;
+            html5QrCode = new Html5Qrcode("reader");
+            const camera = await escolherCameraTraseira();
 
-        await html5QrCode.start(
-            camera,
-            { fps: 10, qrbox: { width: 250, height: 150 } },
-            (decodedText) => {
-                if (leituraTravada) return;
-                leituraTravada = true;
-                tocarBip();
-                document.getElementById("codigoInput").value = decodedText;
-                setTimeout(async () => {
-                    await pararScannerSeAtivo();
-                    verificarProduto(decodedText);
-                }, 80);
-            },
-            () => {}
-        );
+            await html5QrCode.start(
+                camera,
+                { fps: 10, qrbox: { width: 250, height: 150 } },
+                (decodedText) => {
+                    if (leituraTravada) return;
+                    leituraTravada = true;
+                    tocarBip();
+                    document.getElementById("codigoInput").value = decodedText;
+                    setTimeout(async () => {
+                        await pararScannerSeAtivo();
+                        verificarProduto(decodedText);
+                    }, 80);
+                },
+                () => {}
+            );
 
-        document.getElementById("btnFecharCamera").classList.remove("hidden");
-    } catch (err) {
-        await pararScannerSeAtivo();
-        alert("Erro ao abrir câmera: " + (err?.message || err));
-    } finally {
-        btn.disabled = false;
-        btn.innerText = "Ler Código com Câmera";
-    }
-}
-
-async function lerCodigoPorFoto(event) {
-    prepararAudio();
-    const file = event.target.files[0];
-    if (!file) return;
-    try {
-        await carregarLeitorBarras();
-        await pararScannerSeAtivo();
-        const leitorFoto = new Html5Qrcode("reader");
-        const decodedText = await leitorFoto.scanFile(file, true);
-        leitorFoto.clear();
-        tocarBip();
-        document.getElementById("codigoInput").value = decodedText;
-        verificarProduto(decodedText);
-    } catch (_) {
-        alert("Não consegui ler o código nessa foto. Tente mais perto e sem reflexo.");
-    } finally {
-        event.target.value = "";
-    }
-}
-
-function continuarDoCodigo() {
-    prepararAudio();
-    const codigo = limparCodigo(document.getElementById("codigoInput").value);
-    if (!codigo) {
-        alert("Bipe ou digite o código.");
-        return;
-    }
-    document.getElementById("codigoInput").value = codigo;
-    verificarProduto(codigo);
-}
-
-function verificarProduto(codigoBruto) {
-    const codigo = limparCodigo(codigoBruto);
-    if (!codigo) return;
-
-    const badge = document.getElementById("statusBadge");
-    const descInput = document.getElementById("descricaoInput");
-    const deptoInput = document.getElementById("departamentoInput");
-    const prod = buscarNoCatalogo(codigo);
-
-    if (prod && prod.descricao) {
-        produtoAtual = prod;
-        badge.className = "badge badge-ok";
-        badge.innerText = "Produto Cadastrado";
-        descInput.value = prod.descricao;
-        deptoInput.value = prod.departamento || "";
-        abrirEtapaData();
-        return;
+            document.getElementById("btnFecharCamera").classList.remove("hidden");
+        } catch (err) {
+            await pararScannerSeAtivo();
+            alert("Erro ao abrir câmera: " + (err?.message || err));
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Ler Código com Câmera";
+        }
     }
 
-    produtoAtual = null;
-    badge.className = "badge badge-new";
-    badge.innerText = "Produto Novo: Preencha o nome";
-    descInput.value = "";
-    deptoInput.value = "";
-    mostrarEtapa("produto", "descricaoInput");
-}
-
-function abrirEtapaData() {
-    const cod = limparCodigo(document.getElementById("codigoInput").value);
-    const desc = document.getElementById("descricaoInput").value.trim();
-    const depto = limparDepartamento(document.getElementById("departamentoInput").value);
-    const tagDepto = depto ? ` • ${depto}` : "";
-    document.getElementById("resumoProduto").innerText = `${desc} (${cod})${tagDepto}`;
-    mostrarEtapa("data", "dataTextoInput");
-}
-
-function continuarParaData() {
-    const desc = document.getElementById("descricaoInput").value.trim();
-    if (!desc) {
-        alert("Digite a descrição do produto.");
-        document.getElementById("descricaoInput").focus();
-        return;
-    }
-    abrirEtapaData();
-}
-
-function voltarParaCodigo() {
-    mostrarEtapa("codigo", "codigoInput");
-}
-
-function voltarParaProduto() {
-    mostrarEtapa("produto", "descricaoInput");
-}
-
-function montarIso(dia, mes, ano) {
-    const d = Number(dia);
-    const m = Number(mes);
-    let y = Number(ano);
-    if (String(ano).length === 2) y += 2000;
-    const dt = new Date(y, m - 1, d);
-    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
-    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-}
-
-function isoParaBr(iso) {
-    return iso ? iso.split("-").reverse().join("/") : "";
-}
-
-function definirDataIso(iso) {
-    document.getElementById("dataValidadeInput").value = iso;
-    document.getElementById("dataTextoInput").value = isoParaBr(iso);
-}
-
-function aoDigitarData(valor) {
-    const digitos = valor.replace(/\D/g, "").slice(0, 8);
-    let formatado = digitos;
-    if (digitos.length > 4) {
-        formatado = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
-    } else if (digitos.length > 2) {
-        formatado = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
-    }
-    document.getElementById("dataTextoInput").value = formatado;
-
-    if (digitos.length === 6 || digitos.length === 8) {
-        const iso = montarIso(digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4));
-        if (iso) document.getElementById("dataValidadeInput").value = iso;
-    }
-}
-
-function aoEscolherCalendario(iso) {
-    document.getElementById("dataTextoInput").value = isoParaBr(iso);
-}
-
-function interpretarDataFalada(fala) {
-    const limpo = fala
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
-
-    const numMatch = limpo.match(/(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?/);
-    if (numMatch) {
-        const ano = numMatch[3] || new Date().getFullYear();
-        return montarIso(numMatch[1], numMatch[2], ano);
-    }
-
-    const extMatch = limpo.match(/(\d{1,2})\s*(?:de\s*)?([a-z]+)(?:\s*(?:de\s*)?(\d{2,4}))?/);
-    if (extMatch && MESES[extMatch[2]]) {
-        const ano = extMatch[3] || new Date().getFullYear();
-        return montarIso(extMatch[1], MESES[extMatch[2]], ano);
-    }
-
-    return null;
-}
-
-function ditarDataPorVoz() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const status = document.getElementById("statusVoz");
-    const btn = document.getElementById("btnVoz");
-
-    if (!SpeechRecognition) {
-        status.innerText = "Voz direta indisponível aqui. Toque no campo acima e use o microfone do teclado.";
-        document.getElementById("dataTextoInput").focus();
-        return;
-    }
-
-    const rec = new SpeechRecognition();
-    rec.lang = "pt-BR";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-
-    btn.disabled = true;
-    status.innerText = "Ouvindo... fale a data de validade.";
-
-    rec.onresult = (event) => {
-        const texto = event.results[0][0].transcript;
-        const iso = interpretarDataFalada(texto);
-        if (iso) {
-            definirDataIso(iso);
+    async function lerCodigoPorFoto(event) {
+        prepararAudio();
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+            await carregarLeitorBarras();
+            await pararScannerSeAtivo();
+            const leitorFoto = new Html5Qrcode("reader");
+            const decodedText = await leitorFoto.scanFile(file, true);
+            leitorFoto.clear();
             tocarBip();
-            status.innerText = `Reconhecido: "${texto}" -> ${isoParaBr(iso)}`;
+            document.getElementById("codigoInput").value = decodedText;
+            verificarProduto(decodedText);
+        } catch (_) {
+            alert("Não consegui ler o código nessa foto. Tente mais perto e sem reflexo.");
+        } finally {
+            event.target.value = "";
+        }
+    }
+
+    function continuarDoCodigo() {
+        prepararAudio();
+        const codigo = limparCodigo(document.getElementById("codigoInput").value);
+        if (!codigo) {
+            alert("Bipe ou digite o código.");
+            return;
+        }
+        document.getElementById("codigoInput").value = codigo;
+        verificarProduto(codigo);
+    }
+
+    function verificarProduto(codigoBruto) {
+        const codigo = limparCodigo(codigoBruto);
+        if (!codigo) return;
+
+        const badge = document.getElementById("statusBadge");
+        const descInput = document.getElementById("descricaoInput");
+        const deptoInput = document.getElementById("departamentoInput");
+        const prod = buscarNoCatalogo(codigo);
+
+        if (prod && prod.descricao) {
+            produtoAtual = prod;
+            badge.className = "badge badge-ok";
+            badge.innerText = "Produto Cadastrado";
+            descInput.value = prod.descricao;
+            deptoInput.value = prod.departamento || "";
+            abrirEtapaData();
+            return;
+        }
+
+        produtoAtual = null;
+        badge.className = "badge badge-new";
+        badge.innerText = "Produto Novo: Preencha o nome";
+        descInput.value = "";
+        deptoInput.value = "";
+        mostrarEtapa("produto", "descricaoInput");
+    }
+
+    function abrirEtapaData() {
+        const cod = limparCodigo(document.getElementById("codigoInput").value);
+        const desc = document.getElementById("descricaoInput").value.trim();
+        const depto = limparDepartamento(document.getElementById("departamentoInput").value);
+        const tagDepto = depto ? ` • ${depto}` : "";
+        document.getElementById("resumoProduto").innerText = `${desc} (${cod})${tagDepto}`;
+        mostrarEtapa("data", "dataTextoInput");
+    }
+
+    function continuarParaData() {
+        const desc = document.getElementById("descricaoInput").value.trim();
+        if (!desc) {
+            alert("Digite a descrição do produto.");
+            document.getElementById("descricaoInput").focus();
+            return;
+        }
+        abrirEtapaData();
+    }
+
+    function voltarParaCodigo() {
+        mostrarEtapa("codigo", "codigoInput");
+    }
+
+    function voltarParaProduto() {
+        mostrarEtapa("produto", "descricaoInput");
+    }
+
+    function montarIso(dia, mes, ano) {
+        const d = Number(dia);
+        const m = Number(mes);
+        let y = Number(ano);
+        if (String(ano).length === 2) y += 2000;
+        const dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+        return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function isoParaBr(iso) {
+        return iso ? iso.split("-").reverse().join("/") : "";
+    }
+
+    function definirDataIso(iso) {
+        document.getElementById("dataValidadeInput").value = iso;
+        document.getElementById("dataTextoInput").value = isoParaBr(iso);
+    }
+
+    function aoDigitarData(valor) {
+        const digitos = valor.replace(/\D/g, "").slice(0, 8);
+        let formatado = digitos;
+        if (digitos.length > 4) {
+            formatado = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+        } else if (digitos.length > 2) {
+            formatado = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+        }
+        document.getElementById("dataTextoInput").value = formatado;
+
+        if (digitos.length === 6 || digitos.length === 8) {
+            const iso = montarIso(digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4));
+            if (iso) document.getElementById("dataValidadeInput").value = iso;
+        }
+    }
+
+    function aoEscolherCalendario(iso) {
+        document.getElementById("dataTextoInput").value = isoParaBr(iso);
+    }
+
+    function interpretarDataFalada(fala) {
+        const limpo = fala
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim();
+
+        const numMatch = limpo.match(/(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?/);
+        if (numMatch) {
+            const ano = numMatch[3] || new Date().getFullYear();
+            return montarIso(numMatch[1], numMatch[2], ano);
+        }
+
+        const extMatch = limpo.match(/(\d{1,2})\s*(?:de\s*)?([a-z]+)(?:\s*(?:de\s*)?(\d{2,4}))?/);
+        if (extMatch && MESES[extMatch[2]]) {
+            const ano = extMatch[3] || new Date().getFullYear();
+            return montarIso(extMatch[1], MESES[extMatch[2]], ano);
+        }
+
+        return null;
+    }
+
+    function ditarDataPorVoz() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const status = document.getElementById("statusVoz");
+        const btn = document.getElementById("btnVoz");
+
+        if (!SpeechRecognition) {
+            status.innerText = "Voz direta indisponível aqui. Toque no campo acima e use o microfone do teclado.";
+            document.getElementById("dataTextoInput").focus();
+            return;
+        }
+
+        const rec = new SpeechRecognition();
+        rec.lang = "pt-BR";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        btn.disabled = true;
+        status.innerText = "Ouvindo... fale a data de validade.";
+
+        rec.onresult = (event) => {
+            const texto = event.results[0][0].transcript;
+            const iso = interpretarDataFalada(texto);
+            if (iso) {
+                definirDataIso(iso);
+                tocarBip();
+                status.innerText = `Reconhecido: "${texto}" -> ${isoParaBr(iso)}`;
+            } else {
+                status.innerText = `Ouvi "${texto}", mas não entendi a data. Tente de novo ou digite.`;
+            }
+        };
+
+        rec.onerror = (event) => {
+            status.innerText = `Erro na voz (${event.error}). Pode digitar ou usar o microfone do teclado.`;
+        };
+
+        rec.onend = () => {
+            btn.disabled = false;
+        };
+
+        rec.start();
+    }
+
+    function somarDias(dias) {
+        const iso = somarDiasIso(dataHojeIso(), dias);
+        definirDataIso(iso);
+    }
+
+    async function salvarRegistro(manterProduto = false) {
+        const cod = limparCodigo(document.getElementById("codigoInput").value);
+        const desc = document.getElementById("descricaoInput").value.trim();
+        const depto = limparDepartamento(document.getElementById("departamentoInput").value);
+        const data = document.getElementById("dataValidadeInput").value;
+
+        if (!cod || !desc || !data) {
+            alert("Preencha código, descrição e data!");
+            return;
+        }
+
+        let item = produtoAtual || buscarNoCatalogo(cod);
+        if (item) {
+            item.descricao = desc;
+            if (depto) item.departamento = depto;
         } else {
-            status.innerText = `Ouvi "${texto}", mas não entendi a data. Tente de novo ou digite.`;
+            item = {
+                codigoInterno: cod.length < 8 ? cod : "",
+                codigosBarras: cod.length >= 8 ? [cod] : [],
+                descricao: desc,
+                departamento: depto
+            };
+            catalogo.itens.push(item);
+        }
+
+        reconstruirIndices();
+        salvarCatalogoLocal();
+        atualizarStatusCsv();
+
+        const novoRegistro = {
+            codigo: cod,
+            codigoInterno: item.codigoInterno || "",
+            descricao: desc,
+            departamento: item.departamento || depto || "",
+            data
+        };
+
+        let gravouNuvem = false;
+        if (typeof window.gravarValidadeNuvem === "function") {
+            try {
+                gravouNuvem = await window.gravarValidadeNuvem(novoRegistro);
+            } catch (err) {
+                alert("Erro ao salvar na nuvem: " + (err?.message || err));
+                return;
+            }
+        }
+
+        if (!gravouNuvem) {
+            registros.unshift(novoRegistro);
+            salvarRegistrosLocal();
+            atualizarOpcoesDepartamento();
+            renderizarRegistros();
+            renderizarRelatorio();
+            atualizarFaixaVenceAmanha();
+            verificarHorarioNotificacao();
+        }
+
+        tocarBip();
+        document.getElementById("dataValidadeInput").value = "";
+        document.getElementById("dataTextoInput").value = "";
+
+        if (manterProduto) {
+            abrirEtapaData();
+            return;
+        }
+
+        produtoAtual = null;
+        document.getElementById("codigoInput").value = "";
+        mostrarEtapa("codigo", "codigoInput");
+    }
+
+    function salvarEManterProduto() {
+        salvarRegistro(true);
+    }
+
+    carregarDadosLocais();
+    setInterval(verificarHorarioNotificacao, 60000);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) verificarHorarioNotificacao();
+    });
+    window.addEventListener("load", () => {
+        setTimeout(() => document.getElementById("codigoInput").focus(), 100);
+    });
+</script>
+
+<script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://gstatic.com";
+    import { getFirestore, doc, getDoc, collection, addDoc, query, orderBy, onSnapshot } from "https://gstatic.com";
+
+    const firebaseConfig = {
+        apiKey: "COLE_AQUI",
+        authDomain: "COLE_AQUI",
+        projectId: "COLE_AQUI",
+        appId: "COLE_AQUI"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let perfilAtual = null;
+    let cancelarEscuta = null;
+
+    window.entrar = async function () {
+        const email = document.getElementById("loginEmail").value.trim();
+        const senha = document.getElementById("loginSenha").value;
+        const status = document.getElementById("statusLogin");
+        status.innerText = "Entrando...";
+        try {
+            await signInWithEmailAndPassword(auth, email, senha);
+            status.innerText = "";
+        } catch (_) {
+            status.innerText = "E-mail ou senha inválidos.";
         }
     };
 
-    rec.onerror = (event) => {
-        status.innerText = `Erro na voz (${event.error}). Pode digitar ou usar o microfone do teclado.`;
+    window.sair = async function () {
+        if (cancelarEscuta) {
+            cancelarEscuta();
+            cancelarEscuta = null;
+        }
+        await signOut(auth);
     };
 
-    rec.onend = () => {
-        btn.disabled = false;
+    window.gravarValidadeNuvem = async function (registro) {
+        if (!perfilAtual) return false;
+        await addDoc(collection(db, "lojas", perfilAtual.lojaId, "validades"), {
+            ...registro,
+            criadoPorUid: auth.currentUser.uid,
+            criadoPorNome: perfilAtual.nome || auth.currentUser.email,
+            criadoEm: Date.now()
+        });
+        return true;
     };
 
-    rec.start();
-}
+    onAuthStateChanged(auth, async (user) => {
+        const boxLogin = document.getElementById("boxLogin");
+        const appConteudo = document.getElementById("appConteudo");
+        const barraUsuario = document.getElementById("barraUsuario");
+        const boxCsv = document.getElementById("boxCsv");
 
-function somarDias(dias) {
-    const iso = somarDiasIso(dataHojeIso(), dias);
-    definirDataIso(iso);
-}
+        if (!user) {
+            perfilAtual = null;
+            boxLogin.classList.remove("hidden");
+            appConteudo.classList.add("hidden");
+            barraUsuario.classList.add("hidden");
+            boxCsv.classList.add("hidden");
+            return;
+        }
 
-function salvarRegistro(manterProduto = false) {
-    const cod = limparCodigo(document.getElementById("codigoInput").value);
-    const desc = document.getElementById("descricaoInput").value.trim();
-    const depto = limparDepartamento(document.getElementById("departamentoInput").value);
-    const data = document.getElementById("dataValidadeInput").value;
+        const snap = await getDoc(doc(db, "usuarios", user.uid));
+        if (!snap.exists()) {
+            document.getElementById("statusLogin").innerText = "Usuário sem loja vinculada.";
+            await signOut(auth);
+            return;
+        }
 
-    if (!cod || !desc || !data) {
-        alert("Preencha código, descrição e data!");
-        return;
-    }
+        perfilAtual = snap.data();
+        const ehAdmin = perfilAtual.papel === "admin";
 
-    let item = produtoAtual || buscarNoCatalogo(cod);
-    if (item) {
-        item.descricao = desc;
-        if (depto) item.departamento = depto;
-    } else {
-        item = {
-            codigoInterno: cod.length < 8 ? cod : "",
-            codigosBarras: cod.length >= 8 ? [cod] : [],
-            descricao: desc,
-            departamento: depto
-        };
-        catalogo.itens.push(item);
-    }
+        boxLogin.classList.add("hidden");
+        appConteudo.classList.remove("hidden");
+        barraUsuario.classList.remove("hidden");
+        boxCsv.classList.toggle("hidden", !ehAdmin);
+        document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
 
-    reconstruirIndices();
-    salvarCatalogoLocal();
-    atualizarStatusCsv();
-
-    registros.unshift({
-        codigo: cod,
-        codigoInterno: item.codigoInterno || "",
-        descricao: desc,
-        departamento: item.departamento || depto || "",
-        data
+        if (cancelarEscuta) cancelarEscuta();
+        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
+        cancelarEscuta = onSnapshot(q, (lista) => {
+            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
+            atualizarOpcoesDepartamento();
+            renderizarRegistros();
+            renderizarRelatorio();
+            atualizarFaixaVenceAmanha();
+            verificarHorarioNotificacao();
+        });
     });
-    salvarRegistrosLocal();
-    atualizarOpcoesDepartamento();
-    renderizarRegistros();
-    renderizarRelatorio();
-    atualizarFaixaVenceAmanha();
-    verificarHorarioNotificacao();
-
-    tocarBip();
-    document.getElementById("dataValidadeInput").value = "";
-    document.getElementById("dataTextoInput").value = "";
-
-    if (manterProduto) {
-        abrirEtapaData();
-        return;
-    }
-
-    produtoAtual = null;
-    document.getElementById("codigoInput").value = "";
-    mostrarEtapa("codigo", "codigoInput");
-}
-
-function salvarEManterProduto() {
-    salvarRegistro(true);
-}
-
-carregarDadosLocais();
-setInterval(verificarHorarioNotificacao, 60000);
-document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) verificarHorarioNotificacao();
-});
-window.addEventListener("load", () => {
-    setTimeout(() => document.getElementById("codigoInput").focus(), 100);
-});
 </script>
 
 <script>
