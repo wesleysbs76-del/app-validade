@@ -1439,3 +1439,126 @@ th { background: #f1f5f9; }
         document.getElementById("dataValidadeInput").value = iso;
         document.getElementById("dataTexto
 Use o códig
+Input").value = isoParaBr(iso);
+}
+function aoDigitarData(valor) {
+const digitos = valor.replace(/\D/g, "").slice(0, 8);
+let formatado = digitos;
+if (digitos.length > 4) {
+formatado = ${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)};
+} else if (digitos.length > 2) {
+formatado = ${digitos.slice(0, 2)}/${digitos.slice(2)};
+}
+document.getElementById("dataTextoInput").value = formatado;
+if (digitos.length === 6 || digitos.length === 8) {
+const iso = montarIso(digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4));
+if (iso) document.getElementById("dataValidadeInput").value = iso;
+}}
+function aoEscolherCalendario(iso) {
+document.getElementById("dataTextoInput").value = isoParaBr(iso);
+}
+function interpretarDataFalada(fala) {
+const limpo = fala
+.toLowerCase()
+.normalize("NFD")
+.replace(/[\u0300-\u036f]/g, "")
+.trim();
+const numMatch = limpo.match(/(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?/);
+if (numMatch) {
+const ano = numMatch [3] || new Date().getFullYear();
+return montarIso(numMatch [1], numMatch [2], ano);
+}
+const extMatch = limpo.match(/(\d{1,2})\s*(?:de\s*)?([a-z]+)(?:\s*(?:de\s*)?(\d{2,4}))?/);
+if (extMatch && MESES[extMatch [2]]) {
+const ano = extMatch [3] || new Date().getFullYear();
+return montarIso(extMatch [1], MESES[extMatch [2]], ano);
+}
+return null;}
+function ditarDataPorVoz() {
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const status = document.getElementById("statusVoz");
+const btn = document.getElementById("btnVoz");
+if (!SpeechRecognition) {
+status.innerText = "Voz direta indisponível aqui. Toque no campo acima e use o microfone do teclado.";
+document.getElementById("dataTextoInput").focus();
+return;
+}
+const rec = new SpeechRecognition();
+rec.lang = "pt-BR";
+rec.interimResults = false;
+rec.maxAlternatives = 1;
+btn.disabled = true;
+status.innerText = "Ouvindo... fale a data de validade.";
+rec.onresult = (event) => {
+const texto = event.results [0] [0].transcript;
+const iso = interpretarDataFalada(texto);
+if (iso) {
+definirDataIso(iso);
+tocarBip();
+status.innerText = Reconhecido: "${texto}" -> ${isoParaBr(iso)};
+} else {
+status.innerText = Ouvi "${texto}", mas não entendi a data. Tente de novo ou digite.;
+}
+};
+rec.onerror = (event) => {
+status.innerText = Erro na voz (${event.error}). Pode digitar ou usar o microfone do teclado.;
+};
+rec.onend = () => {
+btn.disabled = false;
+};
+rec.start();}
+function somarDias(dias) {
+const iso = somarDiasIso(dataHojeIso(), dias);
+definirDataIso(iso);
+}
+function salvarRegistro(manterProduto = false) {
+const cod = limparCodigo(document.getElementById("codigoInput").value);
+const desc = document.getElementById("descricaoInput").value.trim();
+const depto = limparDepartamento(document.getElementById("departamentoInput").value);
+const data = document.getElementById("dataValidadeInput").value;
+if (!cod || !desc || !data) {
+alert("Preencha código, descrição e data!");
+return;
+}
+let item = produtoAtual || buscarNoCatalogo(cod);
+if (item) {
+item.descricao = desc;
+if (depto) item.departamento = depto;
+} else {
+item = {
+codigoInterno: cod.length < 8 ? cod : "",
+codigosBarras: cod.length >= 8 ? [cod] : [],
+descricao: desc,
+departamento: depto
+};
+catalogo.itens.push(item);
+}
+reconstruirIndices();
+salvarCatalogoLocal();
+atualizarStatusCsv();
+registros.unshift({
+codigo: cod,
+codigoInterno: item.codigoInterno || "",
+descricao: desc,
+departamento: item.departamento || depto || "",
+data
+});
+salvarRegistrosLocal();
+atualizarOpcoesDepartamento();
+renderizarRegistros();
+renderizarRelatorio();
+atualizarFaixaVenceAmanha();
+verificarHorarioNotificacao();
+tocarBip();
+document.getElementById("dataValidadeInput").value = "";
+document.getElementById("dataTextoInput").value = "";
+if (manterProduto) {
+abrirEtapaData();
+return;
+}
+produtoAtual = null;
+document.getElementById("codigoInput").value = "";
+mostrarEtapa("codigo", "codigoInput");}
+function salvarEManterProduto() {
+salvarRegistro(true);
+}
