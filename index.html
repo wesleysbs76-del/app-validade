@@ -13,25 +13,51 @@
         h2 { margin-top: 0; color: #1a73e8; text-align: center; }
         .step-box { border: 1px solid #ddd; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
         label { font-weight: bold; display: block; margin-bottom: 5px; }
-        input[type="text"], input[type="date"] { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
+        input[type="text"], input[type="date"], input[type="time"], select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; background: white; }
         button { width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
         button.secondary { background: #34a853; }
         button.ghost { background: #eef2f7; color: #1f2937; }
         button.small-btn { width: auto; padding: 8px 12px; font-size: 14px; background: #5f6368; display: inline-block; margin-right: 5px; }
+        button.small-btn.ativo { background: #1a73e8; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .hidden { display: none; }
         .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
         .badge-ok { background: #d4edda; color: #155724; }
         .badge-new { background: #f8d7da; color: #721c24; }
         .hint { font-size: 12px; color: #5f6368; margin: -4px 0 10px; }
         .resumo-topo { background: #f1f5f9; padding: 8px 10px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
+        .alerta-box { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; }
+        .relatorio-cabecalho { display: none; margin-bottom: 12px; }
+        .tabela-relatorio { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        .tabela-relatorio th, .tabela-relatorio td { border: 1px solid #d1d5db; padding: 6px; text-align: left; }
+        .tabela-relatorio th { background: #f1f5f9; }
+        .linha-vencida td { background: #fef2f2; }
+        .chk-print { display: none; }
+
+        @media print {
+            body { background: #fff; color: #000; padding: 0; font-size: 11pt; }
+            .container { max-width: none; box-shadow: none; padding: 0; border-radius: 0; }
+            .no-print { display: none !important; }
+            #boxRelatorio { display: block !important; border: none; padding: 0; margin: 0; }
+            .relatorio-cabecalho { display: block; }
+            .relatorio-cabecalho h3 { margin: 0 0 4px; font-size: 14pt; }
+            .relatorio-cabecalho p { margin: 0; font-size: 10pt; color: #333; }
+            .tabela-relatorio { font-size: 10pt; }
+            .tabela-relatorio th, .tabela-relatorio td { border: 1px solid #666; padding: 5px 6px; }
+            .linha-vencida td { background: #f3f4f6; }
+            .chk-print { display: table-cell; width: 28px; text-align: center; }
+            tr { break-inside: avoid; }
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h2>Controle de Validade</h2>
+    <h2 class="no-print">Controle de Validade</h2>
 
-    <div id="boxCodigo" class="step-box">
+    <div id="faixaAmanha" class="alerta-box hidden no-print"></div>
+
+    <div id="boxCodigo" class="step-box no-print">
         <label for="codigoInput">1. Código de Barras ou Código Interno</label>
         <div id="reader" style="width: 100%; margin-bottom: 10px;"></div>
         <button type="button" id="btnLerCamera" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
@@ -49,7 +75,7 @@
         <button type="button" class="secondary" onclick="continuarDoCodigo()">Continuar</button>
     </div>
 
-    <div id="boxProduto" class="step-box hidden">
+    <div id="boxProduto" class="step-box hidden no-print">
         <span id="statusBadge" class="badge"></span>
         <label for="descricaoInput">2. Descrição do Produto</label>
         <input type="text" id="descricaoInput" placeholder="Nome do produto">
@@ -62,7 +88,7 @@
         <button type="button" class="ghost" onclick="voltarParaCodigo()">Trocar código</button>
     </div>
 
-    <div id="boxData" class="step-box hidden">
+    <div id="boxData" class="step-box hidden no-print">
         <div id="resumoProduto" class="resumo-topo"></div>
         <label for="dataTextoInput">3. Data de Validade</label>
         <input
@@ -90,14 +116,84 @@
         <button type="button" class="ghost" onclick="voltarParaProduto()">Voltar ao produto</button>
     </div>
 
-    <div class="step-box">
+    <div id="boxRelatorio" class="step-box">
+        <div class="relatorio-cabecalho">
+            <h3>Conferência de Validade</h3>
+            <p id="relatorioMetaPrint"></p>
+        </div>
+
+        <div class="no-print">
+            <label>Relatório de Vencimentos</label>
+            <div style="margin-bottom: 10px;">
+                <button type="button" class="small-btn" data-dias="1" onclick="selecionarPrazoRelatorio(1)">1 dia</button>
+                <button type="button" class="small-btn ativo" data-dias="10" onclick="selecionarPrazoRelatorio(10)">10 dias</button>
+                <button type="button" class="small-btn" data-dias="20" onclick="selecionarPrazoRelatorio(20)">20 dias</button>
+                <button type="button" class="small-btn" data-dias="30" onclick="selecionarPrazoRelatorio(30)">30 dias</button>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label for="dataInicioRelatorio">Data inicial</label>
+                    <input type="date" id="dataInicioRelatorio" onchange="aoMudarPeriodoManual()">
+                </div>
+                <div>
+                    <label for="dataFimRelatorio">Data final</label>
+                    <input type="date" id="dataFimRelatorio" onchange="aoMudarPeriodoManual()">
+                </div>
+            </div>
+
+            <label for="filtroDeptoRelatorio">Departamento</label>
+            <select id="filtroDeptoRelatorio" onchange="aoMudarFiltroRelatorio()">
+                <option value="__todos__">Todos os departamentos</option>
+            </select>
+
+            <label style="font-weight: normal; font-size: 14px; margin-bottom: 10px;">
+                <input type="checkbox" id="incluirVencidos" checked onchange="aoMudarFiltroRelatorio()">
+                Incluir vencidos antes da data inicial
+            </label>
+
+            <label style="font-weight: normal; font-size: 14px; margin-bottom: 10px;">
+                <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
+                Ativar notificações dos itens filtrados
+            </label>
+
+            <label for="horarioNotificacao">Horário diário da notificação</label>
+            <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
+            <div id="statusNotificacao" class="hint">Desativadas.</div>
+            <button type="button" id="btnEnviarNotifAgora" class="secondary hidden" onclick="notificarVencimentos(true)">Enviar notificação agora</button>
+
+            <label>Gerar arquivo ou imprimir</label>
+            <div class="grid-2">
+                <button type="button" onclick="gerarPdfRelatorio()">PDF</button>
+                <button type="button" class="secondary" onclick="exportarExcelRelatorio()">Excel</button>
+                <button type="button" class="ghost" onclick="exportarWordRelatorio()">Word</button>
+                <button type="button" class="ghost" onclick="imprimirRelatorio()">Imprimir</button>
+            </div>
+            <div id="resumoRelatorio" class="hint"></div>
+        </div>
+
+        <table class="tabela-relatorio">
+            <thead>
+                <tr>
+                    <th class="chk-print">OK</th>
+                    <th>Validade</th>
+                    <th>Produto</th>
+                    <th>Código</th>
+                    <th>Depto</th>
+                </tr>
+            </thead>
+            <tbody id="corpoRelatorio"></tbody>
+        </table>
+    </div>
+
+    <div class="step-box no-print">
         <label>Catálogo CSV</label>
         <button type="button" class="ghost" onclick="document.getElementById('csvInput').click()">Importar planilha CSV</button>
-        <input type="file" id="csvInput" class="hidden" accept=".csv,text/csv" onchange="importarPlanilhaCsv(event)">
+        <input type="file" id="csvInput" class="hidden" accept="*/*" onchange="importarPlanilhaCsv(event)">
         <div id="statusCsv" class="hint">Nenhum CSV importado ainda.</div>
     </div>
 
-    <div class="step-box">
+    <div class="step-box no-print">
         <label>Itens Registrados Hoje:</label>
         <ul id="listaRegistros" style="padding-left: 20px; font-size: 14px;"></ul>
     </div>
@@ -106,6 +202,7 @@
 <script>
     const CHAVE_CATALOGO = "validade_catalogo_v1";
     const CHAVE_REGISTROS = "validade_registros_v1";
+    const CHAVE_NOTIF = "validade_notif_cfg_v1";
 
     let catalogo = {
         itens: [],
@@ -114,10 +211,17 @@
     };
     let registros = [];
     let produtoAtual = null;
+    let prazoRelatorioDias = 10;
     let html5QrCode = null;
     let audioCtx = null;
     let carregandoLeitor = null;
     let leituraTravada = false;
+    let notifCfg = {
+        ativa: false,
+        horario: "08:00",
+        ultimoEnvioDia: "",
+        ultimaAssinatura: ""
+    };
 
     const MESES = {
         janeiro: 1, jan: 1,
@@ -150,10 +254,297 @@
         return String(txt || "").replace(/^"|"$/g, "").replace(/\s+/g, " ").trim();
     }
 
+    function escaparHtml(txt) {
+        return String(txt || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function dataHojeIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function horaAtualHHMM() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function somarDiasIso(isoBase, dias) {
+        const [y, m, d] = isoBase.split("-").map(Number);
+        const dt = new Date(y, m - 1, d + dias);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function diferencaDias(isoAlvo, isoBase) {
+        const [y1, m1, d1] = isoAlvo.split("-").map(Number);
+        const [y2, m2, d2] = isoBase.split("-").map(Number);
+        const a = Date.UTC(y1, m1 - 1, d1);
+        const b = Date.UTC(y2, m2 - 1, d2);
+        return Math.round((a - b) / 86400000);
+    }
+
+    function aplicarAtalhoPeriodo(dias) {
+        const hoje = dataHojeIso();
+        document.getElementById("dataInicioRelatorio").value = hoje;
+        document.getElementById("dataFimRelatorio").value = somarDiasIso(hoje, dias);
+    }
+
+    function obterPeriodoRelatorio() {
+        const hoje = dataHojeIso();
+        let inicio = document.getElementById("dataInicioRelatorio").value || hoje;
+        let fim = document.getElementById("dataFimRelatorio").value || somarDiasIso(inicio, 10);
+        if (inicio > fim) {
+            const tmp = inicio;
+            inicio = fim;
+            fim = tmp;
+        }
+        return { inicio, fim };
+    }
+
+    function salvarNotifCfg() {
+        try {
+            localStorage.setItem(CHAVE_NOTIF, JSON.stringify(notifCfg));
+        } catch (_) {}
+    }
+
+    function carregarNotifCfg() {
+        try {
+            const salvo = JSON.parse(localStorage.getItem(CHAVE_NOTIF) || "null");
+            if (salvo && typeof salvo === "object") {
+                notifCfg = {
+                    ativa: Boolean(salvo.ativa),
+                    horario: /^\d{2}:\d{2}$/.test(salvo.horario || "") ? salvo.horario : "08:00",
+                    ultimoEnvioDia: String(salvo.ultimoEnvioDia || ""),
+                    ultimaAssinatura: String(salvo.ultimaAssinatura || "")
+                };
+            }
+        } catch (_) {}
+        document.getElementById("horarioNotificacao").value = notifCfg.horario;
+        atualizarUiNotificacao();
+    }
+
+    function aoMudarHorarioNotificacao(valor) {
+        if (!/^\d{2}:\d{2}$/.test(valor || "")) return;
+        notifCfg.horario = valor;
+        notifCfg.ultimoEnvioDia = "";
+        salvarNotifCfg();
+        atualizarUiNotificacao();
+        verificarHorarioNotificacao();
+    }
+
+    function atualizarUiNotificacao(mensagemExtra) {
+        const chk = document.getElementById("ativarNotificacoes");
+        const btn = document.getElementById("btnEnviarNotifAgora");
+        const status = document.getElementById("statusNotificacao");
+        const suporta = "Notification" in window;
+
+        chk.checked = notifCfg.ativa && suporta && Notification.permission === "granted";
+        btn.classList.toggle("hidden", !chk.checked);
+
+        if (mensagemExtra) {
+            status.innerText = mensagemExtra;
+            return;
+        }
+        if (!suporta) {
+            status.innerText = "Este navegador não envia alerta do sistema; use a faixa laranja no topo.";
+            return;
+        }
+        if (chk.checked) {
+            status.innerText = `Programada para ${notifCfg.horario} (dispara com o app aberto ou ao abrir depois desse horário).`;
+            return;
+        }
+        if (Notification.permission === "denied") {
+            status.innerText = "Bloqueadas no navegador. Libere em Permissões do site.";
+            return;
+        }
+        status.innerText = "Desativadas.";
+    }
+
+    async function alternarNotificacoes(marcado) {
+        if (!marcado) {
+            notifCfg.ativa = false;
+            salvarNotifCfg();
+            atualizarUiNotificacao("Desativadas.");
+            return;
+        }
+
+        if (!("Notification" in window)) {
+            notifCfg.ativa = false;
+            salvarNotifCfg();
+            atualizarUiNotificacao("No iPhone, adicione à Tela de Início (iOS 16.4+) para habilitar alertas.");
+            return;
+        }
+
+        let perm = Notification.permission;
+        if (perm === "default") {
+            perm = await Notification.requestPermission();
+        }
+
+        if (perm !== "granted") {
+            notifCfg.ativa = false;
+            salvarNotifCfg();
+            atualizarUiNotificacao("Permissão não concedida. Use a faixa laranja no topo.");
+            return;
+        }
+
+        notifCfg.ativa = true;
+        notifCfg.horario = document.getElementById("horarioNotificacao").value || "08:00";
+        notifCfg.ultimoEnvioDia = "";
+        notifCfg.ultimaAssinatura = "";
+        salvarNotifCfg();
+        atualizarUiNotificacao();
+        await verificarHorarioNotificacao();
+    }
+
+    async function dispararNotificacaoSistema(titulo, corpo, tag) {
+        const opcoes = {
+            body: corpo,
+            icon: "./icons/icon-192.png",
+            badge: "./icons/icon-192.png",
+            tag,
+            renotify: true
+        };
+
+        if ("serviceWorker" in navigator) {
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                if (reg && reg.showNotification) {
+                    await reg.showNotification(titulo, opcoes);
+                    return true;
+                }
+            } catch (_) {}
+        }
+
+        try {
+            new Notification(titulo, opcoes);
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    async function verificarHorarioNotificacao() {
+        if (!notifCfg.ativa || !("Notification" in window) || Notification.permission !== "granted") return;
+        if (horaAtualHHMM() < (notifCfg.horario || "08:00")) return;
+        await notificarVencimentos(false);
+    }
+
+    async function notificarVencimentos(forcar) {
+        if (!notifCfg.ativa || !("Notification" in window) || Notification.permission !== "granted") return;
+
+        const itens = obterItensRelatorio();
+        if (!itens.length) {
+            if (forcar) atualizarUiNotificacao("Nenhum item vencendo nesse período e departamento.");
+            return;
+        }
+
+        const hoje = dataHojeIso();
+        const { inicio, fim } = obterPeriodoRelatorio();
+        const select = document.getElementById("filtroDeptoRelatorio");
+        const nomeDepto = select.options[select.selectedIndex]?.innerText || "Todos";
+        const assinatura = `${inicio}..${fim}|${select.value}|${itens.map((i) => `${i.codigo}:${i.data}`).join(",")}`;
+
+        if (!forcar && notifCfg.ultimoEnvioDia === hoje && notifCfg.ultimaAssinatura === assinatura) {
+            return;
+        }
+
+        const exemplos = itens
+            .slice(0, 3)
+            .map((i) => `${i.descricao} (${isoParaBr(i.data)})`)
+            .join(" • ");
+        const sobra = itens.length > 3 ? ` +${itens.length - 3}` : "";
+
+        const titulo = `${itens.length} item(ns) de ${isoParaBr(inicio)} a ${isoParaBr(fim)}`;
+        const corpo = `${nomeDepto}: ${exemplos}${sobra}`;
+        const enviou = await dispararNotificacaoSistema(titulo, corpo, "validade-periodo");
+
+        if (enviou) {
+            notifCfg.ultimoEnvioDia = hoje;
+            notifCfg.ultimaAssinatura = assinatura;
+            salvarNotifCfg();
+            atualizarUiNotificacao(`Alerta enviado (${itens.length} item(ns) • horário ${notifCfg.horario}).`);
+        } else if (forcar) {
+            atualizarUiNotificacao("Não foi possível exibir a notificação neste aparelho.");
+        }
+    }
+
+    function atualizarFaixaVenceAmanha() {
+        const hoje = dataHojeIso();
+        const amanha = somarDiasIso(hoje, 1);
+        const urgentes = registros.filter((r) => r.data && r.data <= amanha);
+        const faixa = document.getElementById("faixaAmanha");
+
+        if (!urgentes.length) {
+            faixa.classList.add("hidden");
+            faixa.innerText = "";
+            return;
+        }
+
+        const vencidos = urgentes.filter((r) => r.data < hoje).length;
+        const venceHoje = urgentes.filter((r) => r.data === hoje).length;
+        const venceAmanha = urgentes.filter((r) => r.data === amanha).length;
+        const partes = [];
+        if (vencidos) partes.push(`${vencidos} vencido(s)`);
+        if (venceHoje) partes.push(`${venceHoje} vence(m) hoje`);
+        if (venceAmanha) partes.push(`${venceAmanha} vence(m) amanhã`);
+
+        faixa.innerText = `Atenção na gôndola: ${partes.join(", ")}.`;
+        faixa.classList.remove("hidden");
+    }
+
+    function atualizarOpcoesDepartamento() {
+        const deptos = new Map();
+        const adicionar = (nome) => {
+            const limpo = limparDepartamento(nome);
+            if (!limpo) return;
+            const chave = normalizarTexto(limpo);
+            if (!deptos.has(chave)) deptos.set(chave, limpo);
+        };
+
+        for (const item of catalogo.itens) adicionar(item.departamento);
+        for (const reg of registros) adicionar(reg.departamento);
+
+        const ordenados = [...deptos.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+
+        const datalist = document.getElementById("listaDepartamentos");
+        datalist.innerHTML = "";
+        for (const [, nome] of ordenados) {
+            const opt = document.createElement("option");
+            opt.value = nome;
+            datalist.appendChild(opt);
+        }
+
+        const select = document.getElementById("filtroDeptoRelatorio");
+        const atual = select.value || "__todos__";
+        select.innerHTML = "";
+
+        const optTodos = document.createElement("option");
+        optTodos.value = "__todos__";
+        optTodos.innerText = "Todos os departamentos";
+        select.appendChild(optTodos);
+
+        for (const [chave, nome] of ordenados) {
+            const opt = document.createElement("option");
+            opt.value = chave;
+            opt.innerText = nome;
+            select.appendChild(opt);
+        }
+
+        const optSem = document.createElement("option");
+        optSem.value = "__sem__";
+        optSem.innerText = "Sem departamento";
+        select.appendChild(optSem);
+
+        const existe = [...select.options].some((o) => o.value === atual);
+        select.value = existe ? atual : "__todos__";
+    }
+
     function reconstruirIndices() {
         catalogo.porBarras = {};
         catalogo.porInterno = {};
-        const deptos = new Map();
 
         catalogo.itens.forEach((item, idx) => {
             if (item.codigoInterno) catalogo.porInterno[item.codigoInterno] = idx;
@@ -161,25 +552,19 @@
             for (const b of barras) {
                 if (b) catalogo.porBarras[b] = idx;
             }
-            if (item.departamento) {
-                const chave = normalizarTexto(item.departamento);
-                if (!deptos.has(chave)) deptos.set(chave, item.departamento);
-            }
         });
 
-        const datalist = document.getElementById("listaDepartamentos");
-        datalist.innerHTML = "";
-        for (const nome of deptos.values()) {
-            const opt = document.createElement("option");
-            opt.value = nome;
-            datalist.appendChild(opt);
-        }
+        atualizarOpcoesDepartamento();
     }
 
     function salvarCatalogoLocal() {
         try {
             localStorage.setItem(CHAVE_CATALOGO, JSON.stringify(catalogo.itens));
-        } catch (_) {}
+            return true;
+        } catch (_) {
+            alert("Catálogo grande demais para salvar no navegador deste aparelho. Use o Firestore para manter fixo.");
+            return false;
+        }
     }
 
     function salvarRegistrosLocal() {
@@ -197,6 +582,194 @@
             li.innerText = `${reg.descricao}${depto} - Vence em: ${isoParaBr(reg.data)}`;
             ul.appendChild(li);
         }
+    }
+
+    function obterItensRelatorio() {
+        const { inicio, fim } = obterPeriodoRelatorio();
+        const filtroDepto = document.getElementById("filtroDeptoRelatorio").value;
+        const incluirVencidos = document.getElementById("incluirVencidos").checked;
+
+        return registros
+            .filter((reg) => {
+                if (!reg.data) return false;
+                if (reg.data > fim) return false;
+                if (!incluirVencidos && reg.data < inicio) return false;
+
+                const deptoNorm = normalizarTexto(reg.departamento);
+                if (filtroDepto === "__sem__") return !deptoNorm;
+                if (filtroDepto !== "__todos__") return deptoNorm === filtroDepto;
+                return true;
+            })
+            .sort((a, b) => a.data.localeCompare(b.data) || a.descricao.localeCompare(b.descricao, "pt-BR"));
+    }
+
+    function aoMudarFiltroRelatorio() {
+        renderizarRelatorio();
+        verificarHorarioNotificacao();
+    }
+
+    function aoMudarPeriodoManual() {
+        prazoRelatorioDias = null;
+        document.querySelectorAll("[data-dias]").forEach((btn) => btn.classList.remove("ativo"));
+        aoMudarFiltroRelatorio();
+    }
+
+    function selecionarPrazoRelatorio(dias) {
+        prazoRelatorioDias = dias;
+        aplicarAtalhoPeriodo(dias);
+        document.querySelectorAll("[data-dias]").forEach((btn) => {
+            btn.classList.toggle("ativo", Number(btn.dataset.dias) === dias);
+        });
+        aoMudarFiltroRelatorio();
+    }
+
+    function metadadosRelatorio() {
+        const hoje = dataHojeIso();
+        const { inicio, fim } = obterPeriodoRelatorio();
+        const select = document.getElementById("filtroDeptoRelatorio");
+        const nomeDepto = select.options[select.selectedIndex]?.innerText || "Todos os departamentos";
+        return { hoje, inicio, fim, nomeDepto };
+    }
+
+    function renderizarRelatorio() {
+        const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
+        const itens = obterItensRelatorio();
+        const tbody = document.getElementById("corpoRelatorio");
+        tbody.innerHTML = "";
+
+        if (!itens.length) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 5;
+            td.innerText = "Nenhum item nesse período e departamento.";
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        } else {
+            for (const reg of itens) {
+                const diff = diferencaDias(reg.data, hoje);
+                const tr = document.createElement("tr");
+                if (diff < 0) tr.className = "linha-vencida";
+
+                const tdOk = document.createElement("td");
+                tdOk.className = "chk-print";
+                tdOk.innerText = "☐";
+
+                const tdData = document.createElement("td");
+                const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : diff === 1 ? " (amanhã)" : "";
+                tdData.innerText = isoParaBr(reg.data) + tag;
+
+                const tdDesc = document.createElement("td");
+                tdDesc.innerText = reg.descricao;
+
+                const tdCod = document.createElement("td");
+                tdCod.innerText = reg.codigo || reg.codigoInterno || "";
+
+                const tdDepto = document.createElement("td");
+                tdDepto.innerText = reg.departamento || "Sem depto";
+
+                tr.append(tdOk, tdData, tdDesc, tdCod, tdDepto);
+                tbody.appendChild(tr);
+            }
+        }
+
+        document.getElementById("resumoRelatorio").innerText =
+            `${itens.length} item(ns) de ${isoParaBr(inicio)} até ${isoParaBr(fim)} • ${nomeDepto}.`;
+        document.getElementById("relatorioMetaPrint").innerText =
+            `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Departamento: ${nomeDepto} | Emitido em ${isoParaBr(hoje)}`;
+    }
+
+    function baixarArquivo(nomeArquivo, conteudo, tipoMime) {
+        const blob = new Blob([conteudo], { type: tipoMime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nomeArquivo;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportarExcelRelatorio() {
+        const itens = obterItensRelatorio();
+        if (!itens.length) {
+            alert("Nenhum item nesse período e departamento para exportar.");
+            return;
+        }
+        const { inicio, fim } = metadadosRelatorio();
+        const celulaCsv = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+        const linhas = [
+            ["Validade", "Produto", "Codigo", "Departamento"].map(celulaCsv).join(";")
+        ];
+
+        for (const reg of itens) {
+            linhas.push([
+                isoParaBr(reg.data),
+                reg.descricao,
+                reg.codigo || reg.codigoInterno || "",
+                reg.departamento || "Sem depto"
+            ].map(celulaCsv).join(";"));
+        }
+
+        baixarArquivo(
+            `validades_${inicio}_a_${fim}.csv`,
+            "\uFEFF" + linhas.join("\r\n"),
+            "text/csv;charset=utf-8"
+        );
+    }
+
+    function exportarWordRelatorio() {
+        const itens = obterItensRelatorio();
+        if (!itens.length) {
+            alert("Nenhum item nesse período e departamento para exportar.");
+            return;
+        }
+        const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
+        const linhasHtml = itens.map((reg) => `
+            <tr>
+                <td style="text-align:center;">&#9744;</td>
+                <td>${escaparHtml(isoParaBr(reg.data))}</td>
+                <td>${escaparHtml(reg.descricao)}</td>
+                <td>${escaparHtml(reg.codigo || reg.codigoInterno || "")}</td>
+                <td>${escaparHtml(reg.departamento || "Sem depto")}</td>
+            </tr>
+        `).join("");
+
+        const doc = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+body { font-family: Arial, sans-serif; font-size: 11pt; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid #666; padding: 6px; text-align: left; }
+th { background: #f1f5f9; }
+</style>
+</head>
+<body>
+<h3>Conferência de Validade</h3>
+<p>Período: ${escaparHtml(isoParaBr(inicio))} até ${escaparHtml(isoParaBr(fim))} | Departamento: ${escaparHtml(nomeDepto)} | Emitido em ${escaparHtml(isoParaBr(hoje))}</p>
+<table>
+<thead><tr><th>OK</th><th>Validade</th><th>Produto</th><th>Código</th><th>Depto</th></tr></thead>
+<tbody>${linhasHtml}</tbody>
+</table>
+</body>
+</html>`;
+
+        baixarArquivo(
+            `validades_${inicio}_a_${fim}.doc`,
+            "\uFEFF" + doc,
+            "application/msword;charset=utf-8"
+        );
+    }
+
+    function gerarPdfRelatorio() {
+        imprimirRelatorio();
+    }
+
+    function imprimirRelatorio() {
+        renderizarRelatorio();
+        window.print();
     }
 
     function atualizarStatusCsv(extra) {
@@ -230,9 +803,14 @@
             registros = [];
         }
 
+        aplicarAtalhoPeriodo(prazoRelatorioDias);
         reconstruirIndices();
         renderizarRegistros();
+        renderizarRelatorio();
+        atualizarFaixaVenceAmanha();
         atualizarStatusCsv();
+        carregarNotifCfg();
+        verificarHorarioNotificacao();
     }
 
     function dividirLinhaCsv(linha, sep) {
@@ -690,9 +1268,8 @@
     }
 
     function somarDias(dias) {
-        const hoje = new Date();
-        hoje.setDate(hoje.getDate() + dias);
-        definirDataIso(hoje.toISOString().split("T")[0]);
+        const iso = somarDiasIso(dataHojeIso(), dias);
+        definirDataIso(iso);
     }
 
     function salvarRegistro(manterProduto = false) {
@@ -718,8 +1295,9 @@
                 departamento: depto
             };
             catalogo.itens.push(item);
-            reconstruirIndices();
         }
+
+        reconstruirIndices();
         salvarCatalogoLocal();
         atualizarStatusCsv();
 
@@ -731,7 +1309,11 @@
             data
         });
         salvarRegistrosLocal();
+        atualizarOpcoesDepartamento();
         renderizarRegistros();
+        renderizarRelatorio();
+        atualizarFaixaVenceAmanha();
+        verificarHorarioNotificacao();
 
         tocarBip();
         document.getElementById("dataValidadeInput").value = "";
@@ -752,6 +1334,10 @@
     }
 
     carregarDadosLocais();
+    setInterval(verificarHorarioNotificacao, 60000);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) verificarHorarioNotificacao();
+    });
     window.addEventListener("load", () => {
         setTimeout(() => document.getElementById("codigoInput").focus(), 100);
     });
