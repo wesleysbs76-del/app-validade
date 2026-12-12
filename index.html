@@ -967,16 +967,11 @@ th { background: #f1f5f9; }
         document.getElementById("statusCsv").innerText = extra ? `${extra} ${base}` : base;
     }
 
-    function carregarDadosLocais() {
+    async function carregarDadosLocais() {
         try {
             const salvo = JSON.parse(localStorage.getItem(CHAVE_CATALOGO) || "null");
             if (Array.isArray(salvo) && salvo.length) {
                 catalogo.itens = salvo;
-            } else {
-                catalogo.itens = [
-                    { codigoInterno: "10006", codigosBarras: [], descricao: "Leite Piracanjuba 1lt Zero Lactose Semi Desnatado", departamento: "mercearia doce" },
-                    { codigoInterno: "10111", codigosBarras: [], descricao: "Refrigerante H2oh 1,5lt Limao", departamento: "bebidas" }
-                ];
             }
         } catch (_) {
             catalogo.itens = [];
@@ -989,8 +984,31 @@ th { background: #f1f5f9; }
             registros = [];
         }
 
-        aplicarAtalhoPeriodo(prazoRelatorioDias);
         reconstruirIndices();
+
+        if (catalogo.itens.length <= 2) {
+            try {
+                const resp = await fetch("./catalogo.csv", { cache: "no-store" });
+                if (resp.ok) {
+                    const buffer = await resp.arrayBuffer();
+                    let texto = new TextDecoder("utf-8").decode(buffer);
+                    if (texto.includes("\uFFFD")) {
+                        texto = new TextDecoder("windows-1252").decode(buffer);
+                    }
+                    aplicarTextoCsv(texto);
+                }
+            } catch (_) {}
+        }
+
+        if (!catalogo.itens.length) {
+            catalogo.itens = [
+                { codigoInterno: "10006", codigosBarras: [], descricao: "Leite Piracanjuba 1lt Zero Lactose Semi Desnatado", departamento: "mercearia doce" },
+                { codigoInterno: "10111", codigosBarras: [], descricao: "Refrigerante H2oh 1,5lt Limao", departamento: "bebidas" }
+            ];
+            reconstruirIndices();
+        }
+
+        aplicarAtalhoPeriodo(prazoRelatorioDias);
         renderizarRegistros();
         renderizarRelatorio();
         atualizarFaixaVenceAmanha();
@@ -1074,6 +1092,78 @@ th { background: #f1f5f9; }
         };
     }
 
+    function aplicarTextoCsv(texto) {
+        const linhas = String(texto || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+        const idxPrimeira = linhas.findIndex((l) => l.trim().length > 0);
+        if (idxPrimeira < 0) return null;
+
+        const primeira = linhas[idxPrimeira];
+        const sep = detectarSeparadorCsv(primeira);
+        const colsCab = dividirLinhaCsv(primeira, sep);
+        const mapa = mapearColunas(colsCab);
+        const inicio = mapa.temCabecalho ? idxPrimeira + 1 : idxPrimeira;
+
+        let importados = 0;
+        let atualizados = 0;
+        let ignorados = 0;
+
+        for (let i = inicio; i < linhas.length; i++) {
+            const linha = linhas[i];
+            if (!linha || !linha.trim()) continue;
+
+            const cols = dividirLinhaCsv(linha, sep);
+            const codigoBarras = limparCodigo(cols[mapa.idxBarras]);
+            const codigoInterno = limparCodigo(cols[mapa.idxInterno]);
+            const descricao = String(cols[mapa.idxDesc] || "").replace(/^"|"$/g, "").trim();
+            const departamento = limparDepartamento(cols[mapa.idxDepto]);
+
+            if (!codigoBarras && !codigoInterno) {
+                ignorados++;
+                continue;
+            }
+
+            let idx = -1;
+            if (codigoInterno && catalogo.porInterno[codigoInterno] !== undefined) {
+                idx = catalogo.porInterno[codigoInterno];
+            } else if (codigoBarras && catalogo.porBarras[codigoBarras] !== undefined) {
+                idx = catalogo.porBarras[codigoBarras];
+            }
+
+            if (idx >= 0) {
+                const item = catalogo.itens[idx];
+                if (!Array.isArray(item.codigosBarras)) item.codigosBarras = [];
+                if (codigoBarras && !item.codigosBarras.includes(codigoBarras)) {
+                    item.codigosBarras.push(codigoBarras);
+                }
+                if (codigoInterno && !item.codigoInterno) {
+                    item.codigoInterno = codigoInterno;
+                }
+                if (descricao) item.descricao = descricao;
+                if (departamento) item.departamento = departamento;
+                atualizados++;
+            } else {
+                if (!descricao) {
+                    ignorados++;
+                    continue;
+                }
+                const novoIdx = catalogo.itens.length;
+                catalogo.itens.push({
+                    codigoInterno,
+                    codigosBarras: codigoBarras ? [codigoBarras] : [],
+                    descricao,
+                    departamento
+                });
+                if (codigoInterno) catalogo.porInterno[codigoInterno] = novoIdx;
+                if (codigoBarras) catalogo.porBarras[codigoBarras] = novoIdx;
+                importados++;
+            }
+        }
+
+        reconstruirIndices();
+        const salvou = salvarCatalogoLocal();
+        return { importados, atualizados, ignorados, salvou };
+    }
+
     async function importarPlanilhaCsv(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -1082,81 +1172,16 @@ th { background: #f1f5f9; }
 
         try {
             const texto = await lerTextoArquivo(file);
-            const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/);
-            const idxPrimeira = linhas.findIndex((l) => l.trim().length > 0);
-            if (idxPrimeira < 0) {
+            const res = aplicarTextoCsv(texto);
+            if (!res) {
                 alert("Arquivo CSV vazio.");
                 atualizarStatusCsv();
                 return;
             }
 
-            const primeira = linhas[idxPrimeira];
-            const sep = detectarSeparadorCsv(primeira);
-            const colsCab = dividirLinhaCsv(primeira, sep);
-            const mapa = mapearColunas(colsCab);
-            const inicio = mapa.temCabecalho ? idxPrimeira + 1 : idxPrimeira;
-
-            let importados = 0;
-            let atualizados = 0;
-            let ignorados = 0;
-
-            for (let i = inicio; i < linhas.length; i++) {
-                const linha = linhas[i];
-                if (!linha || !linha.trim()) continue;
-
-                const cols = dividirLinhaCsv(linha, sep);
-                const codigoBarras = limparCodigo(cols[mapa.idxBarras]);
-                const codigoInterno = limparCodigo(cols[mapa.idxInterno]);
-                const descricao = String(cols[mapa.idxDesc] || "").replace(/^"|"$/g, "").trim();
-                const departamento = limparDepartamento(cols[mapa.idxDepto]);
-
-                if (!codigoBarras && !codigoInterno) {
-                    ignorados++;
-                    continue;
-                }
-
-                let idx = -1;
-                if (codigoInterno && catalogo.porInterno[codigoInterno] !== undefined) {
-                    idx = catalogo.porInterno[codigoInterno];
-                } else if (codigoBarras && catalogo.porBarras[codigoBarras] !== undefined) {
-                    idx = catalogo.porBarras[codigoBarras];
-                }
-
-                if (idx >= 0) {
-                    const item = catalogo.itens[idx];
-                    if (!Array.isArray(item.codigosBarras)) item.codigosBarras = [];
-                    if (codigoBarras && !item.codigosBarras.includes(codigoBarras)) {
-                        item.codigosBarras.push(codigoBarras);
-                    }
-                    if (codigoInterno && !item.codigoInterno) {
-                        item.codigoInterno = codigoInterno;
-                    }
-                    if (descricao) item.descricao = descricao;
-                    if (departamento) item.departamento = departamento;
-                    atualizados++;
-                } else {
-                    if (!descricao) {
-                        ignorados++;
-                        continue;
-                    }
-                    const novoIdx = catalogo.itens.length;
-                    catalogo.itens.push({
-                        codigoInterno,
-                        codigosBarras: codigoBarras ? [codigoBarras] : [],
-                        descricao,
-                        departamento
-                    });
-                    if (codigoInterno) catalogo.porInterno[codigoInterno] = novoIdx;
-                    if (codigoBarras) catalogo.porBarras[codigoBarras] = novoIdx;
-                    importados++;
-                }
-            }
-
-            reconstruirIndices();
-            const salvou = salvarCatalogoLocal();
             tocarBip();
-            const avisoMemoria = salvou ? "" : " (ativo agora; memória do navegador cheia ao fechar)";
-            atualizarStatusCsv(`Importado: ${importados} novos, ${atualizados} atualizados, ${ignorados} linhas vazias${avisoMemoria}.`);
+            const avisoMemoria = res.salvou ? "" : " (ativo agora; memória do navegador cheia ao fechar)";
+            atualizarStatusCsv(`Importado: ${res.importados} novos, ${res.atualizados} atualizados, ${res.ignorados} linhas vazias${avisoMemoria}.`);
         } catch (err) {
             alert("Erro ao ler CSV: " + (err?.message || err));
             atualizarStatusCsv();
@@ -1412,22 +1437,4 @@ th { background: #f1f5f9; }
         let formatado = digitos;
         if (digitos.length > 4) {
             formatado = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
-        } else if (digitos.length > 2) {
-            formatado = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
-        }
-        document.getElementById("dataTextoInput").value = formatado;
-
-        if (digitos.length === 6 || digitos.length === 8) {
-            const iso = montarIso(digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4));
-            if (iso) document.getElementById("dataValidadeInput").value = iso;
-        }
-    }
-
-    function aoEscolherCalendario(iso) {
-        document.getElementById("dataTextoInput").value = isoParaBr(iso);
-    }
-
-    function interpretarDataFalada(fala) {
-        const limpo = fala
-            .toLowerCase()
-            .normalize("NFD")
+        } else if (dig
