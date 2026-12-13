@@ -603,16 +603,48 @@
         verificarHorarioNotificacao();
     }
 
+let editandoNotificacao = false;
+
+    function salvarConfigNotificacao() {
+        if (!(notifCfg.prazos || []).length) {
+            alert("Marque pelo menos 1 prazo (Todos, 1, 10, 20 ou 30 dias) antes de salvar.");
+            return;
+        }
+        if (!(notifCfg.setores || []).length) {
+            alert("Marque pelo menos 1 setor (ou Todos os setores) antes de salvar.");
+            return;
+        }
+        editandoNotificacao = false;
+        salvarNotifCfg();
+        atualizarUiNotificacao(`Notificação salva para ${notifCfg.horario}.`);
+        verificarHorarioNotificacao();
+    }
+
+    function editarConfigNotificacao() {
+        editandoNotificacao = true;
+        atualizarUiNotificacao();
+    }
+
     function atualizarUiNotificacao(mensagemExtra) {
         const chk = document.getElementById("ativarNotificacoes");
         const boxOpcoes = document.getElementById("opcoesNotificacao");
-        const btn = document.getElementById("btnEnviarNotifAgora");
+        const boxAcoes = document.getElementById("acoesNotificacaoSalva");
         const status = document.getElementById("statusNotificacao");
         const suporta = "Notification" in window;
 
         chk.checked = notifCfg.ativa && suporta && Notification.permission === "granted";
-        if (boxOpcoes) boxOpcoes.classList.toggle("hidden", !chk.checked);
-        btn.classList.toggle("hidden", !chk.checked);
+
+        if (!chk.checked) {
+            editandoNotificacao = false;
+            if (boxOpcoes) boxOpcoes.classList.add("hidden");
+            if (boxAcoes) boxAcoes.classList.add("hidden");
+        } else if (editandoNotificacao) {
+            if (boxOpcoes) boxOpcoes.classList.remove("hidden");
+            if (boxAcoes) boxAcoes.classList.add("hidden");
+        } else {
+            if (boxOpcoes) boxOpcoes.classList.add("hidden");
+            if (boxAcoes) boxAcoes.classList.remove("hidden");
+        }
 
         if (mensagemExtra) {
             status.innerText = mensagemExtra;
@@ -623,7 +655,9 @@
             return;
         }
         if (chk.checked) {
-            status.innerText = `Programada para ${notifCfg.horario} (dispara com o app aberto ou ao abrir depois desse horário).`;
+            status.innerText = editandoNotificacao
+                ? "Escolha os prazos, setores e horário e clique em Salvar notificação."
+                : `Programada para ${notifCfg.horario}.`;
             return;
         }
         if (Notification.permission === "denied") {
@@ -636,11 +670,13 @@
     async function alternarNotificacoes(marcado) {
         if (!marcado) {
             notifCfg.ativa = false;
+            editandoNotificacao = false;
             salvarNotifCfg();
             atualizarUiNotificacao("Desativadas.");
             return;
         }
 
+        editandoNotificacao = true;
         notifCfg.prazos = [...PRAZOS_NOTIF_VALIDOS];
         renderizarPrazosNotif();
 
