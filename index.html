@@ -259,11 +259,15 @@
 
                         <label for="horarioNotificacao">Horário diário da notificação</label>
                         <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
+
+                        <button type="button" class="secondary" onclick="salvarConfigNotificacao()">Salvar notificação</button>
                     </div>
 
                     <div id="statusNotificacao" class="hint">Desativadas.</div>
-                    <button type="button" id="btnEnviarNotifAgora" class="secondary hidden" onclick="notificarVencimentos(true)">Enviar notificação agora</button>
-                </div>
+                    <div id="acoesNotificacaoSalva" class="grid-2 hidden" style="margin-bottom: 10px;">
+                        <button type="button" class="ghost" onclick="editarConfigNotificacao()">Editar notificação</button>
+                        <button type="button" id="btnEnviarNotifAgora" class="secondary" onclick="notificarVencimentos(true)">Enviar agora</button>
+                    </div>
 
                 <button type="button" class="ghost" style="margin-bottom: 10px;" onclick="document.getElementById('opcoesArquivos').classList.toggle('hidden')">
                     Gerar arquivo ou relatório
