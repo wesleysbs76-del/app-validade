@@ -237,20 +237,26 @@
                         <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
                         Ativar notificações
                     </label>
-                    <label class="setor-chip"><input type="checkbox" id="notifPrazoTodos" onchange="alternarTodosPrazosNotif(this.checked)"><span>Todos</span></label>
-                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="1" onchange="alternarPrazoNotif(1, this.checked)"><span>1 dia</span></label>
-                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="10" onchange="alternarPrazoNotif(10, this.checked)"><span>10 dias</span></label>
-                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="20" onchange="alternarPrazoNotif(20, this.checked)"><span>20 dias</span></label>
-                    <label class="setor-chip"><input type="checkbox" data-notif-prazo="30" onchange="alternarPrazoNotif(30, this.checked)"><span>30 dias</span></label>
                 </div>
-                <div id="resumoPrazosNotif" class="hint">Nenhum prazo marcado: nenhuma notificação será enviada.</div>
 
-                <label>Setores para notificação (marque Todos ou 1+)</label>
-                <div id="listaSetoresNotif" class="setores-notif"></div>
-                <div id="resumoSetoresNotif" class="hint">Nenhum setor marcado: nenhuma notificação será enviada.</div>
+                <div id="opcoesNotificacao" class="hidden">
+                    <div class="notif-linha">
+                        <label class="setor-chip"><input type="checkbox" id="notifPrazoTodos" onchange="alternarTodosPrazosNotif(this.checked)"><span>Todos</span></label>
+                        <label class="setor-chip"><input type="checkbox" data-notif-prazo="1" onchange="alternarPrazoNotif(1, this.checked)"><span>1 dia</span></label>
+                        <label class="setor-chip"><input type="checkbox" data-notif-prazo="10" onchange="alternarPrazoNotif(10, this.checked)"><span>10 dias</span></label>
+                        <label class="setor-chip"><input type="checkbox" data-notif-prazo="20" onchange="alternarPrazoNotif(20, this.checked)"><span>20 dias</span></label>
+                        <label class="setor-chip"><input type="checkbox" data-notif-prazo="30" onchange="alternarPrazoNotif(30, this.checked)"><span>30 dias</span></label>
+                    </div>
+                    <div id="resumoPrazosNotif" class="hint">Nenhum prazo marcado: nenhuma notificação será enviada.</div>
 
-                <label for="horarioNotificacao">Horário diário da notificação</label>
-                <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
+                    <label>Setores para notificação (marque Todos ou 1+)</label>
+                    <div id="listaSetoresNotif" class="setores-notif"></div>
+                    <div id="resumoSetoresNotif" class="hint">Nenhum setor marcado: nenhuma notificação será enviada.</div>
+
+                    <label for="horarioNotificacao">Horário diário da notificação</label>
+                    <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
+                </div>
+
                 <div id="statusNotificacao" class="hint">Desativadas.</div>
                 <button type="button" id="btnEnviarNotifAgora" class="secondary hidden" onclick="notificarVencimentos(true)">Enviar notificação agora</button>
 
@@ -585,11 +591,13 @@
 
     function atualizarUiNotificacao(mensagemExtra) {
         const chk = document.getElementById("ativarNotificacoes");
+        const boxOpcoes = document.getElementById("opcoesNotificacao");
         const btn = document.getElementById("btnEnviarNotifAgora");
         const status = document.getElementById("statusNotificacao");
         const suporta = "Notification" in window;
 
         chk.checked = notifCfg.ativa && suporta && Notification.permission === "granted";
+        if (boxOpcoes) boxOpcoes.classList.toggle("hidden", !chk.checked);
         btn.classList.toggle("hidden", !chk.checked);
 
         if (mensagemExtra) {
