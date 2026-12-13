@@ -772,10 +772,10 @@
         }
     }
 
-    function atualizarFaixaVenceAmanha() {
+function atualizarFaixaVenceAmanha() {
         const hoje = dataHojeIso();
         const amanha = somarDiasIso(hoje, 1);
-        const urgentes = registros.filter((r) => r.data && r.data <= amanha);
+        const urgentes = registros.filter((r) => r.data && r.data >= hoje && r.data <= amanha);
         const faixa = document.getElementById("faixaAmanha");
 
         if (!urgentes.length) {
@@ -784,11 +784,9 @@
             return;
         }
 
-        const vencidos = urgentes.filter((r) => r.data < hoje).length;
         const venceHoje = urgentes.filter((r) => r.data === hoje).length;
         const venceAmanha = urgentes.filter((r) => r.data === amanha).length;
         const partes = [];
-        if (vencidos) partes.push(`${vencidos} vencido(s)`);
         if (venceHoje) partes.push(`${venceHoje} vence(m) hoje`);
         if (venceAmanha) partes.push(`${venceAmanha} vence(m) amanhã`);
 
@@ -878,8 +876,10 @@
 
     function renderizarRegistros() {
         const ul = document.getElementById("listaRegistros");
+        const hoje = dataHojeIso();
         ul.innerHTML = "";
-        for (const reg of registros) {
+        const ativos = registros.filter((reg) => reg.data && reg.data >= hoje);
+        for (const reg of ativos) {
             const li = document.createElement("li");
             const depto = reg.departamento ? ` [${reg.departamento}]` : "";
             li.innerText = `${reg.descricao}${depto} - Vence em: ${isoParaBr(reg.data)}`;
