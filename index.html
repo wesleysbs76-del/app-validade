@@ -2058,18 +2058,6 @@ window.excluirValidadeNuvem = async function (docId) {
     function conectarEscutaValidades() {
         if (cancelarEscuta) cancelarEscuta();
 
-        // Exibe imediatamente os registros locais enquanto carrega da nuvem
-        try {
-            const regsLocais = JSON.parse(localStorage.getItem(CHAVE_REGISTROS) || "[]");
-            if (Array.isArray(regsLocais) && regsLocais.length) {
-                registros = regsLocais;
-                atualizarOpcoesDepartamento();
-                renderizarRegistros();
-                renderizarRelatorio();
-                atualizarFaixaVenceAmanha();
-            }
-        } catch (_) {}
-
         const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
         cancelarEscuta = onSnapshot(q, async (lista) => {
             let itensNuvem = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -2090,10 +2078,9 @@ window.excluirValidadeNuvem = async function (docId) {
                 } catch (_) {}
             }
 
-            if (itensNuvem.length) {
-                registros = itensNuvem;
-                salvarRegistrosLocal();
-            }
+            // A nuvem é sempre a fonte oficial (mesmo se estiver vazia após excluir tudo)
+            registros = itensNuvem;
+            salvarRegistrosLocal();
 
             atualizarOpcoesDepartamento();
             renderizarRegistros();
