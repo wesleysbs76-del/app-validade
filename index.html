@@ -116,6 +116,100 @@
             .chk-print { display: table-cell; width: 28px; text-align: center; }
             tr { break-inside: avoid; }
         }
+        /* ASSISTENTE VIRTUAL CONTROL (VOZ + GEMINI) */
+        .control-fab {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            z-index: 9990;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: auto;
+            margin: 0;
+            padding: 12px 16px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #0F2A4A, #1E3A8A);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 8px 22px rgba(15, 42, 74, 0.35);
+            border: 2px solid #D97706;
+        }
+        .control-fab.ouvindo {
+            background: linear-gradient(135deg, #065F46, #059669);
+            border-color: #34D399;
+            animation: pulsoControl 1.6s infinite;
+        }
+        @keyframes pulsoControl {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+            70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .control-painel {
+            position: fixed;
+            right: 16px;
+            bottom: 76px;
+            width: calc(100vw - 32px);
+            max-width: 390px;
+            max-height: 72vh;
+            background: #FFFFFF;
+            border-radius: 16px;
+            box-shadow: 0 14px 36px rgba(15, 42, 74, 0.28);
+            border: 1px solid #CBD5E1;
+            z-index: 9991;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .control-topo {
+            background: #0F2A4A;
+            color: #FFFFFF;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .control-mensagens {
+            padding: 12px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #F8FAFC;
+            min-height: 180px;
+            max-height: 320px;
+        }
+        .msg-control {
+            background: #E0F2FE;
+            color: #0F2A4A;
+            padding: 10px 12px;
+            border-radius: 12px 12px 12px 2px;
+            font-size: 14px;
+            line-height: 1.45;
+            align-self: flex-start;
+            max-width: 90%;
+            white-space: pre-line;
+        }
+        .msg-usuario {
+            background: #0F2A4A;
+            color: #FFFFFF;
+            padding: 10px 12px;
+            border-radius: 12px 12px 2px 12px;
+            font-size: 14px;
+            line-height: 1.4;
+            align-self: flex-end;
+            max-width: 85%;
+        }
+        .control-rodape {
+            padding: 10px;
+            background: #FFFFFF;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
     </style>
 </head>
 <body>
@@ -2422,6 +2516,8 @@ window.excluirValidadeNuvem = async function (docId) {
 
         renderizarMenuSuperControl();
         conectarEscutaValidades();
+        if (typeof window.inicializarAssistenteControl === "function") window.inicializarAssistenteControl();
+
     }
 
     window.criarConta = async function () {
@@ -2535,6 +2631,296 @@ window.excluirValidadeNuvem = async function (docId) {
         if (criandoPerfil) return;
         await carregarPerfil(user);
     });
+    // =========================================================
+    // ASSISTENTE VIRTUAL "CONTROL" (VOZ CONTÍNUA + GEMINI)
+    // =========================================================
+    let chaveGeminiAtual = localStorage.getItem("sc_gemini_key") || "";
+    let escutaControlAtiva = false;
+    let reconhecimentoControl = null;
+    let vozFaladaControlAtiva = true;
+    let aguardandoComandoPosWakeWord = false;
+    let historicoControl = [];
+
+    window.inicializarAssistenteControl = async function () {
+        const btn = document.getElementById("btnControlFlutuante");
+        if (btn) btn.classList.remove("hidden");
+
+        const ehAdmin = perfilAtual?.papel === "admin";
+        const btnCfg = document.getElementById("btnConfigControl");
+        if (btnCfg) btnCfg.classList.toggle("hidden", !ehAdmin);
+
+        try {
+            const { getDoc } = await import(base + "firebase-firestore.js");
+            const snapIa = await getDoc(doc(db, "lojas", "config", "integracoes", "gemini"));
+            if (snapIa.exists() && snapIa.data()?.apiKey) {
+                chaveGeminiAtual = snapIa.data().apiKey;
+                localStorage.setItem("sc_gemini_key", chaveGeminiAtual);
+            }
+        } catch (_) {}
+    };
+
+    window.configurarChaveGemini = async function () {
+        const atual = chaveGeminiAtual ? "••••••••" + chaveGeminiAtual.slice(-4) : "Nenhuma";
+        const nova = prompt(`Configuração da IA Gemini (Atual: ${atual})\n\nCole abaixo sua chave de API do Google AI Studio:`);
+        if (!nova || !nova.trim()) return;
+
+        chaveGeminiAtual = nova.trim();
+        localStorage.setItem("sc_gemini_key", chaveGeminiAtual);
+
+        try {
+            const { setDoc } = await import(base + "firebase-firestore.js");
+            await setDoc(doc(db, "lojas", "config", "integracoes", "gemini"), {
+                apiKey: chaveGeminiAtual,
+                atualizadoPor: perfilAtual?.nome || "Admin",
+                atualizadoEm: Date.now()
+            }, { merge: true });
+            alert("Chave do Gemini salva com sucesso na nuvem! O Control já está pronto.");
+        } catch (err) {
+            alert("Chave salva neste aparelho (Aviso nuvem: " + (err?.message || err) + ")");
+        }
+    };
+
+    window.alternarPainelControl = function () {
+        const painel = document.getElementById("painelControl");
+        if (!painel) return;
+        const abriu = painel.classList.toggle("hidden") === false;
+        if (abriu && document.getElementById("chatControlMensagens").children.length === 0) {
+            const saudacao = obterSaudacaoHorario();
+            const primeiroNome = (perfilAtual?.nome || "Parceiro").split(" ")[0];
+            adicionarMensagemControl(`${saudacao}, ${primeiroNome}! Sou o Control. Como posso te ajudar na operação hoje?`, "control");
+        }
+    };
+
+    function obterSaudacaoHorario() {
+        const h = new Date().getHours();
+        if (h < 12) return "Bom dia";
+        if (h < 18) return "Boa tarde";
+        return "Boa noite";
+    }
+
+    function adicionarMensagemControl(texto, autor) {
+        const box = document.getElementById("chatControlMensagens");
+        if (!box) return;
+        const div = document.createElement("div");
+        div.className = autor === "usuario" ? "msg-usuario" : "msg-control";
+        div.innerText = texto;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        return div;
+    }
+
+    window.alternarVozFaladaControl = function () {
+        vozFaladaControlAtiva = !vozFaladaControlAtiva;
+        const btn = document.getElementById("btnMudoControl");
+        if (btn) btn.innerText = vozFaladaControlAtiva ? "🔊" : "🔇";
+        if (!vozFaladaControlAtiva && window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+        }
+    };
+
+    function falarRespostaControl(texto) {
+        if (!vozFaladaControlAtiva || !("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const limpo = texto.replace(/[*#_•]/g, "").trim();
+        const fala = new SpeechSynthesisUtterance(limpo);
+        fala.lang = "pt-BR";
+        fala.rate = 1.05;
+        fala.pitch = 1.0;
+
+        fala.onstart = () => {
+            if (reconhecimentoControl && escutaControlAtiva) {
+                try { reconhecimentoControl.stop(); } catch (_) {}
+            }
+        };
+        fala.onend = () => {
+            if (escutaControlAtiva) {
+                iniciarReconhecimentoVozControl();
+            }
+        };
+        window.speechSynthesis.speak(fala);
+    }
+
+    window.alternarEscutaContinuaControl = function () {
+        if (escutaControlAtiva) {
+            escutaControlAtiva = false;
+            aguardandoComandoPosWakeWord = false;
+            if (reconhecimentoControl) {
+                try { reconhecimentoControl.stop(); } catch (_) {}
+            }
+            atualizarVisualEscutaControl(false);
+        } else {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert("Seu navegador não suporta reconhecimento de voz contínuo. Use o Chrome ou digite sua pergunta.");
+                return;
+            }
+            escutaControlAtiva = true;
+            atualizarVisualEscutaControl(true);
+            iniciarReconhecimentoVozControl();
+        }
+    };
+
+    function atualizarVisualEscutaControl(ativo) {
+        const fab = document.getElementById("btnControlFlutuante");
+        const btn = document.getElementById("btnEscutaContinua");
+        const status = document.getElementById("statusControlVoz");
+        if (fab) fab.classList.toggle("ouvindo", ativo);
+        if (btn) {
+            btn.innerText = ativo ? '🛑 Parar Escuta ("Control")' : '🎙️ Ativar Voz ("Control")';
+            btn.style.background = ativo ? "#DC2626" : "#059669";
+        }
+        if (status) {
+            status.innerText = ativo ? 'Ouvindo... Diga "Control" + sua pergunta' : 'Toque no microfone ou diga "Control"';
+        }
+    }
+
+    function iniciarReconhecimentoVozControl() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec || !escutaControlAtiva) return;
+
+        reconhecimentoControl = new SpeechRec();
+        reconhecimentoControl.lang = "pt-BR";
+        reconhecimentoControl.continuous = true;
+        reconhecimentoControl.interimResults = false;
+
+        reconhecimentoControl.onresult = (event) => {
+            const ultimo = event.results[event.results.length - 1];
+            if (!ultimo || !ultimo.isFinal) return;
+
+            const falado = ultimo[0].transcript.trim();
+            const normalizado = falado.toLowerCase();
+
+            const matchWake = normalizado.match(/\b(control|controle|controu)\b[,:\s]*(.*)/i);
+
+            if (matchWake) {
+                const comandoDireto = (matchWake[2] || "").trim();
+                const painel = document.getElementById("painelControl");
+                if (painel && painel.classList.contains("hidden")) {
+                    painel.classList.remove("hidden");
+                }
+
+                if (comandoDireto.length >= 3) {
+                    aguardandoComandoPosWakeWord = false;
+                    document.getElementById("inputPerguntaControl").value = comandoDireto;
+                    enviarPerguntaControl();
+                } else {
+                    aguardandoComandoPosWakeWord = true;
+                    const saudacao = obterSaudacaoHorario();
+                    const primeiroNome = (perfilAtual?.nome || "Parceiro").split(" ")[0];
+                    const resp = `${saudacao}, ${primeiroNome}! Como posso te ajudar hoje?`;
+                    adicionarMensagemControl(resp, "control");
+                    falarRespostaControl(resp);
+                }
+            } else if (aguardandoComandoPosWakeWord && falado.length >= 3) {
+                aguardandoComandoPosWakeWord = false;
+                document.getElementById("inputPerguntaControl").value = falado;
+                enviarPerguntaControl();
+            }
+        };
+
+        reconhecimentoControl.onerror = () => {};
+        reconhecimentoControl.onend = () => {
+            if (escutaControlAtiva && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+                setTimeout(() => {
+                    if (escutaControlAtiva) iniciarReconhecimentoVozControl();
+                }, 400);
+            }
+        };
+
+        try { reconhecimentoControl.start(); } catch (_) {}
+    }
+
+    function montarContextoOperacionalLoja() {
+        const hoje = new Date();
+        const hojeIso = dataHojeIso();
+        const nomeUsuario = perfilAtual?.nome || "Colaborador";
+        const papelUsuario = perfilAtual?.papel || "operador";
+        const lojaAtiva = perfilAtual?.lojaId || "loja_01";
+
+        const itensValidade = Array.isArray(registros) ? registros : [];
+        const resumoValidades = itensValidade.map((r) => {
+            let diffDias = "";
+            if (r.data) {
+                const d1 = new Date(hojeIso + "T00:00:00");
+                const d2 = new Date(r.data + "T00:00:00");
+                const dias = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+                diffDias = dias < 0 ? `VENCIDO há ${Math.abs(dias)} dia(s)` : dias === 0 ? "VENCE HOJE" : `vence em ${dias} dia(s)`;
+            }
+            return `- Produto: ${r.descricao} | Código: ${r.codigo || r.codigoInterno || "S/C"} | Seção/Depto: ${r.departamento || "Sem seção"} | Data: ${isoParaBr(r.data)} (${diffDias})`;
+        });
+
+        const totalCatalogo = Array.isArray(catalogo?.itens) ? catalogo.itens.length : 0;
+
+        return `
+DATA E HORA ATUAL: ${hoje.toLocaleDateString("pt-BR")} às ${hoje.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+SAUDAÇÃO ADEQUADA: ${obterSaudacaoHorario()}
+USUÁRIO CONVERSANDO: ${nomeUsuario} (Perfil: ${papelUsuario})
+LOJA ATIVA: ${lojaAtiva}
+TOTAL DE PRODUTOS NO CATÁLOGO: ${totalCatalogo}
+
+REGISTROS DE VALIDADE CADASTRADOS NESTA LOJA (${itensValidade.length} itens):
+${resumoValidades.length ? resumoValidades.join("\n") : "Nenhum produto cadastrado na lista de validades no momento."}
+        `.trim();
+    }
+
+    window.enviarPerguntaControl = async function () {
+        const input = document.getElementById("inputPerguntaControl");
+        const pergunta = (input?.value || "").trim();
+        if (!pergunta) return;
+
+        input.value = "";
+        adicionarMensagemControl(pergunta, "usuario");
+
+        if (!chaveGeminiAtual) {
+            const aviso = "Ainda não tenho minha chave de IA configurada. Peça ao Administrador para clicar no botão '🔑 IA' no topo desta janela e colar a chave do Gemini.";
+            adicionarMensagemControl(aviso, "control");
+            falarRespostaControl(aviso);
+            return;
+        }
+
+        const msgPensando = adicionarMensagemControl("Deixa eu conferir aqui no sistema...", "control");
+
+        const contextoLoja = montarContextoOperacionalLoja();
+        const instrucaoSistema = `Você é o Control, o assistente virtual inteligente e parceiro operacional do sistema SuperControl de supermercados.
+Fale de forma natural, humana, educada, espontânea e objetiva — como um colega de trabalho experiente que olha os dados do sistema na hora e responde diretamente, sem parecer um robô.
+Cumprimente o usuário pelo primeiro nome quando fizer sentido (ex: "${obterSaudacaoHorario()}, ${(perfilAtual?.nome || "").split(" ")[0]}!").
+Baseie-se EXCLUSIVAMENTE nos dados reais da loja fornecidos abaixo. Quando perguntarem sobre produtos vencendo na semana, hoje ou próximos dias, calcule corretamente com base na data atual, agrupe por seção/departamento e cite os nomes dos produtos e datas de validade. Se não houver itens vencendo no período perguntado, avise com tranquilidade.
+Evite textos longos demais ou formatação cheia de asteriscos, pois sua resposta também será lida em voz alta.
+
+DADOS EM TEMPO REAL DO SISTEMA:
+${contextoLoja}`;
+
+        historicoControl.push({ role: "user", parts: [{ text: pergunta }] });
+        if (historicoControl.length > 10) historicoControl = historicoControl.slice(-10);
+
+        try {
+            const urlGemini = ["https:/", "generativelanguage.googleapis.com", "v1beta", "models", "gemini-2.5-flash:generateContent?key=" + encodeURIComponent(chaveGeminiAtual)].join("/");
+            const resp = await fetch(urlGemini, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: instrucaoSistema }] },
+                    contents: historicoControl,
+                    generationConfig: {
+                        temperature: 0.6,
+                        maxOutputTokens: 500
+                    }
+                })
+            });
+
+            const json = await resp.json();
+            if (!resp.ok) {
+                throw new Error(json?.error?.message || "Erro na resposta da API Gemini");
+            }
+
+            const respostaTexto = json?.candidates?.[0]?.content?.parts?.[0]?.text || "Desculpe, não consegui processar essa informação agora.";
+            msgPensando.innerText = respostaTexto;
+            historicoControl.push({ role: "model", parts: [{ text: respostaTexto }] });
+            falarRespostaControl(respostaTexto);
+        } catch (err) {
+            msgPensando.innerText = "Ops, tive um problema para consultar a IA agora: " + (err?.message || err);
+        }
+    };
 </script>
 
 <script>
@@ -2542,5 +2928,35 @@ window.excluirValidadeNuvem = async function (docId) {
         navigator.serviceWorker.register("./sw.js");
     }
 </script>
-</body>
+   <!-- ASSISTENTE VIRTUAL CONTROL -->
+    <button type="button" id="btnControlFlutuante" class="control-fab no-print hidden" onclick="alternarPainelControl()">
+        <span>🎙️</span>
+        <span id="txtBtnControl">Control</span>
+    </button>
+
+    <div id="painelControl" class="control-painel no-print hidden">
+        <div class="control-topo">
+            <div>
+                <strong style="font-size:15px;">Control • Assistente IA</strong>
+                <div id="statusControlVoz" style="font-size:11px; color:#93C5FD;">Toque no microfone ou diga "Control"</div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="btnConfigControl" class="hidden" title="Configurar Chave Gemini" onclick="configurarChaveGemini()" style="width:auto; margin:0; padding:4px 8px; background:#D97706; color:#fff; font-size:12px; border-radius:6px;">🔑 IA</button>
+                <button type="button" onclick="alternarPainelControl()" style="width:auto; margin:0; padding:4px 9px; background:rgba(255,255,255,0.15); color:#fff; font-size:14px; border-radius:6px;">✕</button>
+            </div>
+        </div>
+
+        <div id="chatControlMensagens" class="control-mensagens"></div>
+
+        <div class="control-rodape">
+            <div style="display:flex; gap:6px;">
+                <input type="text" id="inputPerguntaControl" placeholder="Pergunte algo ao Control..." style="margin:0; font-size:14px; padding:9px;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); enviarPerguntaControl(); }">
+                <button type="button" onclick="enviarPerguntaControl()" style="width:auto; margin:0; padding:0 14px; background:#0F2A4A; color:#fff; border-radius:8px; font-size:14px;">➤</button>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" id="btnEscutaContinua" onclick="alternarEscutaContinuaControl()" style="margin:0; padding:8px; font-size:13px; background:#059669; color:#fff;">🎙️ Ativar Voz ("Control")</button>
+                <button type="button" id="btnMudoControl" onclick="alternarVozFaladaControl()" style="width:auto; margin:0; padding:8px 12px; font-size:13px; background:#E2E8F0; color:#0F2A4A;" title="Ativar/Silenciar resposta falada">🔊</button>
+            </div>
+        </div>
+    </div></body>
 </html>
