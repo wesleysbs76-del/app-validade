@@ -243,7 +243,7 @@
             <button type="button" id="btnLerCamera" onclick="iniciarScannerBarras()">Ler Código com Câmera</button>
             <button type="button" id="btnFecharCamera" class="ghost hidden" onclick="pararScannerSeAtivo()">Fechar Câmera</button>
             <button type="button" class="ghost" onclick="document.getElementById('fotoCodigoInput').click()">Ler Código por Foto</button>
-            <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" capture="environment" onchange="lerCodigoPorFoto(event)">
+            <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" onchange="lerCodigoPorFoto(event)">
             <div style="position: relative; margin-bottom: 10px;">
                 <input
                     type="text"
@@ -1662,6 +1662,42 @@ th { background: #f1f5f9; }
         }
     }
 
+    function prepararImagemParaLeituraIos(file) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const maxLargura = 1100;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxLargura) {
+                    h = Math.round((h * maxLargura) / w);
+                    w = maxLargura;
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+                canvas.toBlob((blob) => {
+                    if (blob) {
+                        resolve(new File([blob], "codigo.jpg", { type: "image/jpeg" }));
+                    } else {
+                        resolve(file);
+                    }
+                }, "image/jpeg", 0.9);
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                resolve(file);
+            };
+            img.src = url;
+        });
+    }
+
     async function iniciarScannerBarras() {
         prepararAudio();
         const btn = document.getElementById("btnLerCamera");
@@ -1673,12 +1709,31 @@ th { background: #f1f5f9; }
             await pararScannerSeAtivo();
 
             leituraTravada = false;
-            html5QrCode = new Html5Qrcode("reader");
-            const camera = await escolherCameraTraseira();
+            html5QrCode = new Html5Qrcode("reader", { verbose: false });
+
+            const ehIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const configCamera = ehIos
+                ? { facingMode: "environment" }
+                : await escolherCameraTraseira();
+
+            const opcoesScan = {
+                fps: 12,
+                qrbox: (viewfinderWidth, viewfinderHeight) => {
+                    const largura = Math.min(280, Math.floor(viewfinderWidth * 0.82));
+                    const altura = Math.min(150, Math.floor(viewfinderHeight * 0.45));
+                    return { width: Math.max(180, largura), height: Math.max(90, altura) };
+                },
+                videoConstraints: {
+                    facingMode: "environment",
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    focusMode: "continuous"
+                }
+            };
 
             await html5QrCode.start(
-                camera,
-                { fps: 10, qrbox: { width: 250, height: 150 } },
+                configCamera,
+                opcoesScan,
                 (decodedText) => {
                     if (leituraTravada) return;
                     leituraTravada = true;
@@ -1695,7 +1750,7 @@ th { background: #f1f5f9; }
             document.getElementById("btnFecharCamera").classList.remove("hidden");
         } catch (err) {
             await pararScannerSeAtivo();
-            alert("Erro ao abrir câmera: " + (err?.message || err));
+            alert("Erro ao abrir câmera no aparelho: " + (err?.message || err) + "\n\nDica no iPhone: abra o site direto no Safari e permita o acesso à câmera.");
         } finally {
             btn.disabled = false;
             btn.innerText = "Ler Código com Câmera";
@@ -1704,24 +1759,27 @@ th { background: #f1f5f9; }
 
     async function lerCodigoPorFoto(event) {
         prepararAudio();
-        const file = event.target.files[0];
-        if (!file) return;
+        const fileOriginal = event.target?.files?.[0];
+        if (!fileOriginal) return;
+
         try {
             await carregarLeitorBarras();
             await pararScannerSeAtivo();
-            const leitorFoto = new Html5Qrcode("reader");
-            const decodedText = await leitorFoto.scanFile(file, true);
-            leitorFoto.clear();
+
+            const arquivoOtimizado = await prepararImagemParaLeituraIos(fileOriginal);
+            const leitorFoto = new Html5Qrcode("reader", { verbose: false });
+            const decodedText = await leitorFoto.scanFile(arquivoOtimizado, false);
+            await leitorFoto.clear();
+
             tocarBip();
             document.getElementById("codigoInput").value = decodedText;
             verificarProduto(decodedText);
-        } catch (_) {
-            alert("Não consegui ler o código nessa foto. Tente mais perto e sem reflexo.");
+        } catch (err) {
+            alert("Não foi possível ler o código na foto. Tente aproximar um pouco mais ou tirar em local bem iluminado.");
         } finally {
-            event.target.value = "";
+            if (event.target) event.target.value = "";
         }
     }
-
     function continuarDoCodigo() {
         prepararAudio();
         const codigo = limparCodigo(document.getElementById("codigoInput").value);
