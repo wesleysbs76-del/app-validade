@@ -290,6 +290,7 @@
                 onkeydown="if (event.key === 'Enter' || event.keyCode === 13) { event.preventDefault(); salvarRegistro(); }"
             >
             <button type="button" onclick="salvarRegistro()">Salvar Validade</button>
+            <button type="button" style="background: #DC2626; color: #FFFFFF;" onclick="cancelarERecomecarColeta()">Trocar Código / Nova Coleta</button>
             <div id="statusVoz" class="hidden"></div>
 
             <label for="dataValidadeInput">Ou escolha no calendário</label>
@@ -304,7 +305,7 @@
 
             <button type="button" class="secondary" onclick="salvarEManterProduto()">Salvar e Ler Próxima Data (Rajada)</button>
             <button type="button" class="ghost" onclick="voltarParaProduto()">Voltar ao produto</button>
-            <button type="button" style="background: #DC2626; color: #FFFFFF;" onclick="cancelarERecomecarColeta()">Trocar Código / Nova Coleta</button>
+            
         </div>
 
        <div id="boxRelatorio" class="step-box">
