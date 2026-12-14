@@ -998,12 +998,36 @@ function atualizarFaixaVenceAmanha() {
             const depto = reg.departamento ? ` [${reg.departamento}]` : "";
             li.innerHTML = `
                 <span>${escaparHtml(reg.descricao)}${escaparHtml(depto)} - Vence em: <b>${isoParaBr(reg.data)}</b></span>
-                <button type="button" title="Editar produto" style="width:auto; margin:0; padding:6px 10px; background:#D97706; color:#fff; border-radius:6px; font-size:14px; flex-shrink:0;" onclick="abrirModalEditarItem(${index})">✏️ Editar</button>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                    <button type="button" title="Editar produto" style="width:auto; margin:0; padding:6px 9px; background:#D97706; color:#fff; border-radius:6px; font-size:13px;" onclick="abrirModalEditarItem(${index})">✏️ Editar</button>
+                    <button type="button" title="Excluir produto" style="width:auto; margin:0; padding:6px 9px; background:#DC2626; color:#fff; border-radius:6px; font-size:13px;" onclick="excluirItemRegistrado(${index})">🗑️</button>
+                </div>
             `;
             ul.appendChild(li);
         });
     }
 
+    async function excluirItemRegistrado(index) {
+        const reg = registros[index];
+        if (!reg) return;
+
+        const confirmar = confirm(`Deseja realmente excluir "${reg.descricao}" (Vence: ${isoParaBr(reg.data)})?`);
+        if (!confirmar) return;
+
+        if (reg.id && typeof window.excluirValidadeNuvem === "function") {
+            try {
+                await window.excluirValidadeNuvem(reg.id);
+            } catch (err) {
+                alert("Erro ao excluir na nuvem: " + (err?.message || err));
+            }
+        }
+
+        registros.splice(index, 1);
+        salvarRegistrosLocal();
+        renderizarRegistros();
+        renderizarRelatorio();
+        atualizarFaixaVenceAmanha();
+    }
     function abrirModalEditarItem(index) {
         const reg = registros[index];
         if (!reg) return;
@@ -1982,7 +2006,15 @@ th { background: #f1f5f9; }
             await updateDoc(doc(db, "lojas", "loja_principal", "validades", docId), dados);
         }
     };
-
+window.excluirValidadeNuvem = async function (docId) {
+        if (!perfilAtual) return;
+        const { deleteDoc } = await import(base + "firebase-firestore.js");
+        try {
+            await deleteDoc(doc(db, "lojas", perfilAtual.lojaId, "validades", docId));
+        } catch (_) {
+            await deleteDoc(doc(db, "lojas", "loja_principal", "validades", docId));
+        }
+    };
     window.voltarMenuPrincipal = function () {
         document.getElementById("appConteudo").classList.add("hidden");
         document.getElementById("telaModuloExtra").classList.add("hidden");
