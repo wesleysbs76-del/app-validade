@@ -287,8 +287,8 @@
                 placeholder="Digite DD/MM/AAAA (ex: 150327)"
                 oninput="aoDigitarData(this.value)"
             >
-            <button type="button" class="secondary" id="btnVoz" onclick="ditarDataPorVoz()">Falar Data (Voz)</button>
-            <div id="statusVoz" class="hint">Ex.: "15/03/2027" ou "15 de março de 2027"</div>
+            <button type="button" onclick="salvarRegistro()">Salvar Validade</button>
+            <div id="statusVoz" class="hidden"></div>
 
             <label for="dataValidadeInput">Ou escolha no calendário</label>
             <input type="date" id="dataValidadeInput" onchange="aoEscolherCalendario(this.value)">
@@ -300,7 +300,6 @@
                 <button type="button" class="small-btn" onclick="somarDias(15)">+15 dias</button>
             </div>
 
-            <button type="button" onclick="salvarRegistro()">Salvar Validade</button>
             <button type="button" class="secondary" onclick="salvarEManterProduto()">Salvar e Ler Próxima Data (Rajada)</button>
             <button type="button" class="ghost" onclick="voltarParaProduto()">Voltar ao produto</button>
         </div>
