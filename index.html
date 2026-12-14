@@ -1911,7 +1911,12 @@ th { background: #f1f5f9; }
     window.atualizarValidadeNuvem = async function (docId, dados) {
         if (!perfilAtual) return;
         const { updateDoc } = await import(base + "firebase-firestore.js");
-        await updateDoc(doc(db, "lojas", perfilAtual.lojaId, "validades", docId), dados);
+        try {
+            await updateDoc(doc(db, "lojas", perfilAtual.lojaId, "validades", docId), dados);
+        } catch (_) {
+            // Se o item ainda estava na coleção antiga (loja_principal), atualiza lá
+            await updateDoc(doc(db, "lojas", "loja_principal", "validades", docId), dados);
+        }
     };
 
     window.voltarMenuPrincipal = function () {
@@ -1941,9 +1946,44 @@ th { background: #f1f5f9; }
 
     function conectarEscutaValidades() {
         if (cancelarEscuta) cancelarEscuta();
+
+        // Exibe imediatamente os registros locais enquanto carrega da nuvem
+        try {
+            const regsLocais = JSON.parse(localStorage.getItem(CHAVE_REGISTROS) || "[]");
+            if (Array.isArray(regsLocais) && regsLocais.length) {
+                registros = regsLocais;
+                atualizarOpcoesDepartamento();
+                renderizarRegistros();
+                renderizarRelatorio();
+                atualizarFaixaVenceAmanha();
+            }
+        } catch (_) {}
+
         const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
-        cancelarEscuta = onSnapshot(q, (lista) => {
-            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
+        cancelarEscuta = onSnapshot(q, async (lista) => {
+            let itensNuvem = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+            // Busca também os registros antigos salvos em loja_principal quando estiver na loja_01
+            if (perfilAtual.lojaId === "loja_01") {
+                try {
+                    const { getDocs } = await import(base + "firebase-firestore.js");
+                    const snapAntigo = await getDocs(query(collection(db, "lojas", "loja_principal", "validades"), orderBy("data", "asc")));
+                    if (!snapAntigo.empty) {
+                        const antigos = snapAntigo.docs.map((d) => ({ id: d.id, ...d.data() }));
+                        const idsAtuais = new Set(itensNuvem.map(i => i.id));
+                        for (const item of antigos) {
+                            if (!idsAtuais.has(item.id)) itensNuvem.push(item);
+                        }
+                        itensNuvem.sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+                    }
+                } catch (_) {}
+            }
+
+            if (itensNuvem.length) {
+                registros = itensNuvem;
+                salvarRegistrosLocal();
+            }
+
             atualizarOpcoesDepartamento();
             renderizarRegistros();
             renderizarRelatorio();
@@ -1953,10 +1993,24 @@ th { background: #f1f5f9; }
     }
 
     function renderizarMenuSuperControl() {
-        const lojaPadrao = perfilAtual.lojaId === "loja_principal" ? "loja_01" : (perfilAtual.lojaId || "loja_01");
-        const lojasAcesso = perfilAtual.lojas_acesso || {
-            [lojaPadrao]: { ativo: true, modulos: ["validade", "checklist"] }
-        };
+        const ehAdmin = perfilAtual.papel === "admin";
+        const todosIdsModulos = MODULOS_SC.map(m => m.id);
+
+        // Administrador vê TODAS as lojas e TODOS os 6 botões automaticamente
+        let lojasAcesso = perfilAtual.lojas_acesso;
+        if (ehAdmin) {
+            lojasAcesso = {};
+            Object.keys(LOJAS_EMPRESA).forEach(id => {
+                lojasAcesso[id] = { ativo: true, modulos: todosIdsModulos };
+            });
+            perfilAtual.lojas_acesso = lojasAcesso;
+        } else if (!lojasAcesso) {
+            const lojaPadrao = perfilAtual.lojaId === "loja_principal" ? "loja_01" : (perfilAtual.lojaId || "loja_01");
+            lojasAcesso = {
+                [lojaPadrao]: { ativo: true, modulos: ["validade", "checklist"] }
+            };
+        }
+
         const sel = document.getElementById("selectLojaAtiva");
         sel.innerHTML = "";
         const ativas = Object.entries(lojasAcesso).filter(([, cfg]) => cfg.ativo);
@@ -1975,7 +2029,10 @@ th { background: #f1f5f9; }
             sel.appendChild(opt);
         });
 
-        const modsLiberados = lojasAcesso[perfilAtual.lojaId]?.modulos || ["validade", "checklist"];
+        const modsLiberados = ehAdmin
+            ? todosIdsModulos
+            : (lojasAcesso[perfilAtual.lojaId]?.modulos || ["validade", "checklist"]);
+
         const grid = document.getElementById("gridModulosSuperControl");
         grid.innerHTML = "";
 
