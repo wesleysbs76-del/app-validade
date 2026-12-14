@@ -990,10 +990,31 @@ function atualizarFaixaVenceAmanha() {
         } catch (_) {}
     }
 
+    let ultimoRegistroCriadoPorMim = null;
+
     function renderizarRegistros() {
         const ul = document.getElementById("listaRegistros");
         const hoje = dataHojeIso();
         ul.innerHTML = "";
+
+        const ehAdmin = window.usuarioEhAdmin ? window.usuarioEhAdmin() : false;
+        const meuUid = window.obterMeuUid ? window.obterMeuUid() : "";
+
+        // Identifica o item mais recente criado pelo próprio operador
+        let indiceUltimoMeu = -1;
+        if (!ehAdmin && meuUid) {
+            let maiorTempo = 0;
+            registros.forEach((reg, idx) => {
+                if (reg.criadoPorUid === meuUid && (reg.criadoEm || 0) >= maiorTempo) {
+                    maiorTempo = reg.criadoEm || 0;
+                    indiceUltimoMeu = idx;
+                }
+            });
+            if (indiceUltimoMeu === -1 && ultimoRegistroCriadoPorMim) {
+                indiceUltimoMeu = registros.findIndex(r => r.descricao === ultimoRegistroCriadoPorMim.descricao && r.data === ultimoRegistroCriadoPorMim.data);
+            }
+        }
+
         registros.forEach((reg, index) => {
             if (!reg.data || reg.data < hoje) return;
             const li = document.createElement("li");
@@ -1005,12 +1026,18 @@ function atualizarFaixaVenceAmanha() {
             li.style.borderBottom = "1px solid #e2e8f0";
 
             const depto = reg.departamento ? ` [${reg.departamento}]` : "";
-            li.innerHTML = `
-                <span>${escaparHtml(reg.descricao)}${escaparHtml(depto)} - Vence em: <b>${isoParaBr(reg.data)}</b></span>
-                <div style="display:flex; gap:5px; flex-shrink:0;">
+            const podeMexer = ehAdmin || (index === indiceUltimoMeu);
+
+            const botoesHtml = podeMexer
+                ? `<div style="display:flex; gap:5px; flex-shrink:0;">
                     <button type="button" title="Editar produto" style="width:auto; margin:0; padding:6px 9px; background:#D97706; color:#fff; border-radius:6px; font-size:13px;" onclick="abrirModalEditarItem(${index})">✏️ Editar</button>
                     <button type="button" title="Excluir produto" style="width:auto; margin:0; padding:6px 9px; background:#DC2626; color:#fff; border-radius:6px; font-size:13px;" onclick="excluirItemRegistrado(${index})">🗑️</button>
-                </div>
+                   </div>`
+                : "";
+
+            li.innerHTML = `
+                <span>${escaparHtml(reg.descricao)}${escaparHtml(depto)} - Vence em: <b>${isoParaBr(reg.data)}</b></span>
+                ${botoesHtml}
             `;
             ul.appendChild(li);
         });
@@ -1019,6 +1046,13 @@ function atualizarFaixaVenceAmanha() {
     async function excluirItemRegistrado(index) {
         const reg = registros[index];
         if (!reg) return;
+
+        const ehAdmin = window.usuarioEhAdmin ? window.usuarioEhAdmin() : false;
+        const meuUid = window.obterMeuUid ? window.obterMeuUid() : "";
+        if (!ehAdmin && reg.criadoPorUid && reg.criadoPorUid !== meuUid) {
+            alert("Você só pode excluir o último item que você mesmo registrou.");
+            return;
+        }
 
         const confirmar = confirm(`Deseja realmente excluir "${reg.descricao}" (Vence: ${isoParaBr(reg.data)})?`);
         if (!confirmar) return;
@@ -1032,6 +1066,7 @@ function atualizarFaixaVenceAmanha() {
         }
 
         registros.splice(index, 1);
+        ultimoRegistroCriadoPorMim = null;
         salvarRegistrosLocal();
         renderizarRegistros();
         renderizarRelatorio();
@@ -1899,7 +1934,7 @@ function limparCampoCodigo() {
             departamento: item.departamento || depto || "",
             data
         };
-
+    ultimoRegistroCriadoPorMim = { descricao: desc, data };
         let gravouNuvem = false;
         if (typeof window.gravarValidadeNuvem === "function") {
             try {
@@ -2029,6 +2064,13 @@ window.excluirValidadeNuvem = async function (docId) {
         } catch (_) {
             await deleteDoc(doc(db, "lojas", "loja_principal", "validades", docId));
         }
+    };
+    window.usuarioEhAdmin = function () {
+        return perfilAtual?.papel === "admin";
+    };
+
+    window.obterMeuUid = function () {
+        return auth?.currentUser?.uid || "";
     };
     window.voltarMenuPrincipal = function () {
         document.getElementById("appConteudo").classList.add("hidden");
