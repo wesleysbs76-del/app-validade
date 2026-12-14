@@ -369,21 +369,56 @@
                     <div id="acoesNotificacaoSalva" class="grid-2 hidden" style="margin-bottom: 10px;">
                         <button type="button" class="ghost" onclick="editarConfigNotificacao()">Editar notificação</button>
                         <button type="button" id="btnEnviarNotifAgora" class="secondary" onclick="notificarVencimentos(true)">Enviar agora</button>
-                    </div>
+                         </div>
+                </div>
+            </div>
+
+            <div id="painelRelatorioGerado" class="relatorio-gerado">
+                <div class="relatorio-acoes-topo no-print">
+                    <button type="button" id="btnPreviewRelatorio" class="icon-btn" onclick="alternarPreviewRelatorio()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <span id="txtPreviewRelatorio">Visualizar impressão</span>
+                    </button>
+                    <button type="button" class="icon-btn" onclick="window.print()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polyline points="6 9 6 2 18 2 18 9"/>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                            <rect x="6" y="14" width="12" height="8"/>
+                        </svg>
+                        <span>Imprimir</span>
+                    </button>
+                    <button type="button" class="icon-btn" onclick="exportarRelatorioExcel()">
+                        <span>Excel</span>
+                    </button>
+                    <button type="button" class="icon-btn" onclick="exportarRelatorioPdf()">
+                        <span>PDF</span>
+                    </button>
+                </div>
+
+                <div class="relatorio-cabecalho">
+                    <h3>Relatório de Produtos Próximos do Vencimento</h3>
+                    <p id="subtituloRelatorio"></p>
+                </div>
+
+                <table class="tabela-relatorio">
                     <thead>
                         <tr>
-                            <th class="chk-print">OK</th>
+                            <th class="chk-print">Ok</th>
                             <th>Validade</th>
                             <th>Produto</th>
                             <th>Código</th>
                             <th>Depto</th>
                         </tr>
                     </thead>
-                    <tbody id="corpoRelatorio"></tbody>
+                    <tbody id="corpoTabelaRelatorio"></tbody>
                 </table>
             </div>
-        </div>
 
+            <button type="button" class="ghost no-print preview-ocultar" style="margin-top: 10px;" onclick="exportarLista()">Exportar Lista (CSV)</button>
+        </div>
         <div id="boxCsv" class="step-box hidden no-print preview-ocultar">
             <label>Catálogo CSV</label>
             <button type="button" class="ghost" onclick="abrirSeletorCsv()">Importar planilha CSV</button>
