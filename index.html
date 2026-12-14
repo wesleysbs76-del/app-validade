@@ -244,14 +244,23 @@
             <button type="button" id="btnFecharCamera" class="ghost hidden" onclick="pararScannerSeAtivo()">Fechar Câmera</button>
             <button type="button" class="ghost" onclick="document.getElementById('fotoCodigoInput').click()">Ler Código por Foto</button>
             <input type="file" id="fotoCodigoInput" class="hidden" accept="image/*" capture="environment" onchange="lerCodigoPorFoto(event)">
-            <input
-                type="text"
-                id="codigoInput"
-                inputmode="numeric"
-                placeholder="Bipe ou digite (ex: 10006)"
-                autofocus
-                onkeydown="if (event.key === 'Enter') { event.preventDefault(); continuarDoCodigo(); }"
-            >
+            <div style="position: relative; margin-bottom: 10px;">
+                <input
+                    type="text"
+                    id="codigoInput"
+                    inputmode="numeric"
+                    placeholder="Bipe ou digite (ex: 10006)"
+                    style="margin-bottom: 0; padding-right: 46px;"
+                    autofocus
+                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); continuarDoCodigo(); }"
+                >
+                <button
+                    type="button"
+                    title="Limpar código digitado"
+                    onclick="limparCampoCodigo()"
+                    style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: auto; margin: 0; padding: 6px 10px; background: #fee2e2; color: #DC2626; border-radius: 6px; font-size: 16px;"
+                >&#9003;</button>
+            </div>
             <button type="button" class="secondary" onclick="continuarDoCodigo()">Continuar</button>
         </div>
 
@@ -1731,7 +1740,13 @@ th { background: #f1f5f9; }
         }
         abrirEtapaData();
     }
-
+function limparCampoCodigo() {
+        const input = document.getElementById("codigoInput");
+        if (input) {
+            input.value = "";
+            input.focus();
+        }
+    }
     function voltarParaCodigo() {
         mostrarEtapa("codigo", "codigoInput");
     }
