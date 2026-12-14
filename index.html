@@ -177,12 +177,64 @@
         </div>
     </div>
 
-    <div id="barraUsuario" class="resumo-topo barra-usuario hidden no-print preview-ocultar">
-        <span id="infoUsuario"></span>
-        <button type="button" class="small-btn" onclick="sair()">Sair</button>
+<!-- CABEÇALHO SUPERCONTROL + SELETOR DE LOJA -->
+    <div id="barraUsuario" class="sc-header hidden no-print preview-ocultar">
+        <div class="sc-header-top">
+            <span class="sc-brand">SuperControl</span>
+            <div class="sc-header-btns">
+                <button type="button" id="btnAcessosAdmin" class="sc-btn-topo sc-btn-admin hidden" onclick="abrirModalAcessos()">⚙️ Acessos</button>
+                <button type="button" class="sc-btn-topo sc-btn-sair" onclick="sair()">Sair</button>
+            </div>
+        </div>
+        <div class="sc-store-bar">
+            <span id="infoUsuario"></span>
+            <select id="selectLojaAtiva" class="sc-store-select" onchange="trocarLojaAtiva(this.value)"></select>
+        </div>
+    </div>
+
+    <!-- TELA INICIAL: GRADE DOS 6 MÓDULOS -->
+    <div id="telaMenuPrincipal" class="step-box hidden no-print preview-ocultar">
+        <label style="font-size:15px; color:#0F2A4A; margin-bottom:4px;">O que você vai fazer agora?</label>
+        <div id="gridModulosSuperControl" class="sc-grid"></div>
+    </div>
+
+    <!-- TELA DE MÓDULO EXTRA (Checklist, Perdas, Ceasa, Metas, Controladoria) -->
+    <div id="telaModuloExtra" class="step-box hidden no-print preview-ocultar">
+        <button type="button" class="ghost" onclick="voltarMenuPrincipal()">&larr; Voltar ao Menu Principal</button>
+        <h3 id="tituloModuloExtra" style="color:#0F2A4A; margin:10px 0;"></h3>
+        <p id="descModuloExtra" class="hint"></p>
+    </div>
+
+    <!-- MODAL DE PERMISSÕES POR LOJA E MÓDULO (APENAS ADMIN) -->
+    <div id="modalAcessos" class="sc-modal hidden no-print">
+        <div class="sc-modal-box">
+            <h3 style="margin-top:0; color:#0F2A4A;">Gerenciar Acessos por Loja</h3>
+            <label for="adminSelectUsuario">Selecione o colaborador:</label>
+            <select id="adminSelectUsuario" onchange="carregarFormPermissoesUsuario(this.value)"></select>
+            <div id="adminFormLojas"></div>
+            <button type="button" class="secondary" onclick="salvarPermissoesUsuario()">Salvar Permissões</button>
+            <button type="button" class="ghost" onclick="document.getElementById('modalAcessos').classList.add('hidden')">Fechar</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDIÇÃO RÁPIDA (LÁPIS NOS ITENS REGISTRADOS) -->
+    <div id="modalEditarItem" class="sc-modal hidden no-print">
+        <div class="sc-modal-box">
+            <h3 style="margin-top:0; color:#0F2A4A;">Editar Produto Registrado</h3>
+            <input type="hidden" id="editItemIndex">
+            <label for="editItemDesc">Descrição do Produto</label>
+            <input type="text" id="editItemDesc">
+            <label for="editItemDepto">Departamento</label>
+            <input type="text" id="editItemDepto" list="listaDepartamentos">
+            <label for="editItemData">Data de Validade</label>
+            <input type="date" id="editItemData">
+            <button type="button" class="secondary" onclick="salvarEdicaoItem()">Salvar Correção</button>
+            <button type="button" class="ghost" onclick="document.getElementById('modalEditarItem').classList.add('hidden')">Cancelar</button>
+        </div>
     </div>
 
     <div id="appConteudo" class="hidden">
+        <button type="button" class="ghost no-print preview-ocultar" onclick="voltarMenuPrincipal()">&larr; Voltar ao Menu SuperControl</button>
         <div id="faixaAmanha" class="alerta-box hidden no-print preview-ocultar"></div>
 
         <div id="boxCodigo" class="step-box no-print preview-ocultar">
@@ -306,47 +358,6 @@
                         <button type="button" class="ghost" onclick="editarConfigNotificacao()">Editar notificação</button>
                         <button type="button" id="btnEnviarNotifAgora" class="secondary" onclick="notificarVencimentos(true)">Enviar agora</button>
                     </div>
-
-                <button type="button" class="ghost" style="margin-bottom: 10px;" onclick="document.getElementById('opcoesArquivos').classList.toggle('hidden')">
-                    Gerar arquivo ou relatório
-                </button>
-
-                <div id="opcoesArquivos" class="hidden">
-                    <div class="grid-2">
-                        <button type="button" onclick="gerarPdfRelatorio()">PDF</button>
-                        <button type="button" class="secondary" onclick="exportarExcelRelatorio()">Excel</button>
-                        <button type="button" class="ghost" onclick="exportarWordRelatorio()">Word</button>
-                        <button type="button" class="ghost" onclick="gerarRelatorio()">Gerar relatório</button>
-                    </div>
-                    <div id="resumoRelatorio" class="hint"></div>
-                </div>
-            </div>
-            
-            <div id="painelRelatorioGerado" class="relatorio-gerado hidden">
-                <div class="relatorio-acoes-topo no-print">
-                    <button type="button" id="btnVisualizarImpressao" class="icon-btn" title="Visualizar impressão" aria-label="Visualizar impressão" onclick="alternarVisualizarImpressao()">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                        <span id="txtVisualizarImpressao">Visualizar impressão</span>
-                    </button>
-                    <button type="button" class="icon-btn" title="Imprimir relatório" aria-label="Imprimir relatório" onclick="imprimirRelatorio()">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                            <rect x="6" y="14" width="12" height="8"></rect>
-                        </svg>
-                        <span>Imprimir</span>
-                    </button>
-                </div>
-
-                <div class="relatorio-cabecalho">
-                    <h3>Conferência de Validade</h3>
-                    <p id="relatorioMetaPrint"></p>
-                </div>
-
-                <table class="tabela-relatorio">
                     <thead>
                         <tr>
                             <th class="chk-print">OK</th>
