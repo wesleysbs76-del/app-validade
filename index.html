@@ -1243,12 +1243,22 @@ function atualizarFaixaVenceAmanha() {
             }
         }
 
-        document.getElementById("resumoRelatorio").innerText =
-            `${itens.length} item(ns) de ${isoParaBr(inicio)} até ${isoParaBr(fim)} • ${nomeDepto}.`;
-        document.getElementById("relatorioMetaPrint").innerText =
-            `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Departamento: ${nomeDepto} | Emitido em ${isoParaBr(hoje)}`;
-    }
+       const elResumo = document.getElementById("resumoRelatorio");
+    if (elResumo) elResumo.innerText = `${itens.length} item(ns) de ${isoParaBr(inicio)} até ${isoParaBr(fim)} • ${nomeDepto}.`;
 
+    const textoMeta = `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Departamento: ${nomeDepto} | Emitido em ${isoParaBr(hoje)} (${itens.length} item(ns))`;
+    const elMeta = document.getElementById("relatorioMetaPrint");
+    if (elMeta) elMeta.innerText = textoMeta;
+    const elSub = document.getElementById("subtituloRelatorio");
+    if (elSub) elSub.innerText = textoMeta;
+    }
+function alternarPreviewRelatorio() {
+        const ativo = document.body.classList.toggle("modo-preview");
+        const txt = document.getElementById("txtPreviewRelatorio");
+        if (txt) txt.innerText = ativo ? "Sair da visualização" : "Visualizar impressão";
+    }
+    function exportarRelatorioExcel() { if (typeof exportarExcelRelatorio === "function") exportarExcelRelatorio(); }
+    function exportarRelatorioPdf() { if (typeof exportarPdfRelatorio === "function") exportarPdfRelatorio(); else window.print(); }
     function baixarArquivo(nomeArquivo, conteudo, tipoMime) {
         const blob = new Blob([conteudo], { type: tipoMime });
         const url = URL.createObjectURL(blob);
