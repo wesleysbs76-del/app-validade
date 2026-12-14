@@ -304,6 +304,7 @@
 
             <button type="button" class="secondary" onclick="salvarEManterProduto()">Salvar e Ler Próxima Data (Rajada)</button>
             <button type="button" class="ghost" onclick="voltarParaProduto()">Voltar ao produto</button>
+            <button type="button" style="background: #DC2626; color: #FFFFFF;" onclick="cancelarERecomecarColeta()">Trocar Código / Nova Coleta</button>
         </div>
 
        <div id="boxRelatorio" class="step-box">
@@ -1790,7 +1791,19 @@ function limparCampoCodigo() {
     function voltarParaProduto() {
         mostrarEtapa("produto", "descricaoInput");
     }
+function cancelarERecomecarColeta() {
+        document.getElementById("boxData").classList.add("hidden");
+        document.getElementById("boxProduto").classList.add("hidden");
+        document.getElementById("boxCodigo").classList.remove("hidden");
 
+        document.getElementById("dataTextoInput").value = "";
+        document.getElementById("dataValidadeInput").value = "";
+        const inputCod = document.getElementById("codigoInput");
+        if (inputCod) {
+            inputCod.value = "";
+            inputCod.focus();
+        }
+    }
     function montarIso(dia, mes, ano) {
         const d = Number(dia);
         const m = Number(mes);
