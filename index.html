@@ -284,8 +284,10 @@
                 type="text"
                 id="dataTextoInput"
                 inputmode="numeric"
+                enterkeyhint="done"
                 placeholder="Digite DD/MM/AAAA (ex: 150327)"
                 oninput="aoDigitarData(this.value)"
+                onkeydown="if (event.key === 'Enter' || event.keyCode === 13) { event.preventDefault(); salvarRegistro(); }"
             >
             <button type="button" onclick="salvarRegistro()">Salvar Validade</button>
             <div id="statusVoz" class="hidden"></div>
