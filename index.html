@@ -1893,6 +1893,163 @@ th { background: #f1f5f9; }
     let cancelarEscuta = null;
     let criandoPerfil = false;
 
+    const LOJAS_EMPRESA = {
+        loja_01: "Loja 01",
+        loja_02: "Loja 02",
+        loja_03: "Loja 03"
+    };
+
+    const MODULOS_SC = [
+        { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+        { id: "checklist", titulo: "CHECKLIST<br>DE<br>TAREFAS", sub: "A realizar, feitas e fotos", cor: "bg-checklist", icone: "📋" },
+        { id: "perdas", titulo: "CONTROLE<br>DE<br>PERDAS", sub: "Quebras e avarias", cor: "bg-perdas", icone: "📦" },
+        { id: "ceasa", titulo: "CONFERÊNCIA<br>CEASA", sub: "Peso ideal vs. entrada", cor: "bg-ceasa", icone: "⚖️" },
+        { id: "metas", titulo: "METAS", sub: "Indicadores da loja", cor: "bg-metas", icone: "🎯" },
+        { id: "controladoria", titulo: "CONTROLADORIA", sub: "Auditoria e relatórios", cor: "bg-controladoria", icone: "📊" }
+    ];
+
+    window.atualizarValidadeNuvem = async function (docId, dados) {
+        if (!perfilAtual) return;
+        const { updateDoc } = await import(base + "firebase-firestore.js");
+        await updateDoc(doc(db, "lojas", perfilAtual.lojaId, "validades", docId), dados);
+    };
+
+    window.voltarMenuPrincipal = function () {
+        document.getElementById("appConteudo").classList.add("hidden");
+        document.getElementById("telaModuloExtra").classList.add("hidden");
+        document.getElementById("telaMenuPrincipal").classList.remove("hidden");
+    };
+
+    window.abrirModuloSC = function (modId) {
+        document.getElementById("telaMenuPrincipal").classList.add("hidden");
+        if (modId === "validade") {
+            document.getElementById("appConteudo").classList.remove("hidden");
+            return;
+        }
+        const mod = MODULOS_SC.find(m => m.id === modId);
+        document.getElementById("tituloModuloExtra").innerText = mod ? mod.titulo.replace(/<br>/g, " ") : "Módulo";
+        document.getElementById("descModuloExtra").innerText = `Módulo ativo na ${LOJAS_EMPRESA[perfilAtual.lojaId] || perfilAtual.lojaId}. Pronto para programar as telas internas.`;
+        document.getElementById("telaModuloExtra").classList.remove("hidden");
+    };
+
+    window.trocarLojaAtiva = function (novaLojaId) {
+        if (!perfilAtual) return;
+        perfilAtual.lojaId = novaLojaId;
+        renderizarMenuSuperControl();
+        conectarEscutaValidades();
+    };
+
+    function conectarEscutaValidades() {
+        if (cancelarEscuta) cancelarEscuta();
+        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
+        cancelarEscuta = onSnapshot(q, (lista) => {
+            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
+            atualizarOpcoesDepartamento();
+            renderizarRegistros();
+            renderizarRelatorio();
+            atualizarFaixaVenceAmanha();
+            verificarHorarioNotificacao();
+        });
+    }
+
+    function renderizarMenuSuperControl() {
+        const lojaPadrao = perfilAtual.lojaId === "loja_principal" ? "loja_01" : (perfilAtual.lojaId || "loja_01");
+        const lojasAcesso = perfilAtual.lojas_acesso || {
+            [lojaPadrao]: { ativo: true, modulos: ["validade", "checklist"] }
+        };
+        const sel = document.getElementById("selectLojaAtiva");
+        sel.innerHTML = "";
+        const ativas = Object.entries(lojasAcesso).filter(([, cfg]) => cfg.ativo);
+
+        if (!ativas.length) {
+            document.getElementById("gridModulosSuperControl").innerHTML = "<p>Nenhuma loja habilitada para seu usuário.</p>";
+            return;
+        }
+        if (!lojasAcesso[perfilAtual.lojaId]?.ativo) perfilAtual.lojaId = ativas[0][0];
+
+        ativas.forEach(([id]) => {
+            const opt = document.createElement("option");
+            opt.value = id;
+            opt.text = (LOJAS_EMPRESA[id] || id) + (ativas.length > 1 ? " ▾" : "");
+            if (id === perfilAtual.lojaId) opt.selected = true;
+            sel.appendChild(opt);
+        });
+
+        const modsLiberados = lojasAcesso[perfilAtual.lojaId]?.modulos || ["validade", "checklist"];
+        const grid = document.getElementById("gridModulosSuperControl");
+        grid.innerHTML = "";
+
+        MODULOS_SC.filter(m => modsLiberados.includes(m.id)).forEach(mod => {
+            const card = document.createElement("div");
+            card.className = `sc-card ${mod.cor}`;
+            card.onclick = () => window.abrirModuloSC(mod.id);
+            card.innerHTML = `
+                <div class="sc-card-icon">${mod.icone}</div>
+                <div class="sc-card-title">${mod.titulo}</div>
+                <div class="sc-card-sub">${mod.sub}</div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    let listaUsuariosCache = {};
+    window.abrirModalAcessos = async function () {
+        const { getDocs } = await import(base + "firebase-firestore.js");
+        const snap = await getDocs(collection(db, "usuarios"));
+        const sel = document.getElementById("adminSelectUsuario");
+        sel.innerHTML = "";
+        listaUsuariosCache = {};
+        snap.forEach(d => {
+            listaUsuariosCache[d.id] = d.data();
+            const opt = document.createElement("option");
+            opt.value = d.id;
+            opt.text = `${d.data().nome || d.data().email} (${d.data().papel || "operador"})`;
+            sel.appendChild(opt);
+        });
+        if (sel.value) window.carregarFormPermissoesUsuario(sel.value);
+        document.getElementById("modalAcessos").classList.remove("hidden");
+    };
+
+    window.carregarFormPermissoesUsuario = function (uid) {
+        const u = listaUsuariosCache[uid] || {};
+        const lojaBase = u.lojaId === "loja_principal" ? "loja_01" : (u.lojaId || "loja_01");
+        const acesso = u.lojas_acesso || { [lojaBase]: { ativo: true, modulos: ["validade", "checklist"] } };
+        const box = document.getElementById("adminFormLojas");
+        box.innerHTML = "";
+        Object.entries(LOJAS_EMPRESA).forEach(([lojaId, nomeLoja]) => {
+            const cfg = acesso[lojaId] || { ativo: false, modulos: [] };
+            let html = `<div style="border:1px solid #cbd5e1; padding:10px; border-radius:8px; margin-bottom:10px;">
+                <label><input type="checkbox" id="chk_loja_${lojaId}" ${cfg.ativo ? "checked" : ""}> Liberar ${nomeLoja}</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px;">`;
+            MODULOS_SC.forEach(m => {
+                const marcado = (cfg.modulos || []).includes(m.id) ? "checked" : "";
+                html += `<label style="font-weight:normal; font-size:12px;"><input type="checkbox" name="mod_${lojaId}" value="${m.id}" ${marcado}> ${m.titulo.replace(/<br>/g, " ")}</label>`;
+            });
+            html += `</div></div>`;
+            box.innerHTML += html;
+        });
+    };
+
+    window.salvarPermissoesUsuario = async function () {
+        const uid = document.getElementById("adminSelectUsuario").value;
+        const { updateDoc } = await import(base + "firebase-firestore.js");
+        const novoAcesso = {};
+        let primeiraAtiva = "loja_01";
+        Object.keys(LOJAS_EMPRESA).forEach(lojaId => {
+            const ativo = document.getElementById(`chk_loja_${lojaId}`).checked;
+            const mods = Array.from(document.querySelectorAll(`input[name="mod_${lojaId}"]:checked`)).map(c => c.value);
+            novoAcesso[lojaId] = { ativo, modulos: ativo ? mods : [] };
+            if (ativo && primeiraAtiva === "loja_01") primeiraAtiva = lojaId;
+        });
+        await updateDoc(doc(db, "usuarios", uid), { lojas_acesso: novoAcesso, lojaId: primeiraAtiva });
+        alert("Permissões atualizadas com sucesso!");
+        document.getElementById("modalAcessos").classList.add("hidden");
+        if (uid === auth.currentUser.uid) {
+            perfilAtual.lojas_acesso = novoAcesso;
+            renderizarMenuSuperControl();
+        }
+    };
+
     window.entrar = async function () {
         const email = document.getElementById("loginEmail").value.trim();
         const senha = document.getElementById("loginSenha").value;
@@ -1936,24 +2093,20 @@ th { background: #f1f5f9; }
         }
 
         perfilAtual = snap.data();
+        if (perfilAtual.lojaId === "loja_principal") perfilAtual.lojaId = "loja_01";
         const ehAdmin = perfilAtual.papel === "admin";
 
         boxLogin.classList.add("hidden");
-        appConteudo.classList.remove("hidden");
+        appConteudo.classList.add("hidden");
+        document.getElementById("telaModuloExtra").classList.add("hidden");
+        document.getElementById("telaMenuPrincipal").classList.remove("hidden");
         barraUsuario.classList.remove("hidden");
+        document.getElementById("btnAcessosAdmin").classList.toggle("hidden", !ehAdmin);
         boxCsv.classList.toggle("hidden", !ehAdmin);
         document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
 
-        if (cancelarEscuta) cancelarEscuta();
-        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
-        cancelarEscuta = onSnapshot(q, (lista) => {
-            registros = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
-            atualizarOpcoesDepartamento();
-            renderizarRegistros();
-            renderizarRelatorio();
-            atualizarFaixaVenceAmanha();
-            verificarHorarioNotificacao();
-        });
+        renderizarMenuSuperControl();
+        conectarEscutaValidades();
     }
 
     window.criarConta = async function () {
@@ -1980,7 +2133,10 @@ th { background: #f1f5f9; }
             await setDoc(doc(db, "usuarios", cred.user.uid), {
                 nome: `${nome} ${sobrenome}`.trim(),
                 email,
-                lojaId: "loja_principal",
+                lojaId: "loja_01",
+                lojas_acesso: {
+                    loja_01: { ativo: true, modulos: ["validade", "checklist"] }
+                },
                 papel: "operador"
             });
             status.innerText = "";
@@ -2005,7 +2161,10 @@ th { background: #f1f5f9; }
                 await setDoc(ref, {
                     nome: cred.user.displayName || cred.user.email,
                     email: cred.user.email || "",
-                    lojaId: "loja_principal",
+                    lojaId: "loja_01",
+                    lojas_acesso: {
+                        loja_01: { ativo: true, modulos: ["validade", "checklist"] }
+                    },
                     papel: "operador"
                 });
             }
@@ -2051,6 +2210,8 @@ th { background: #f1f5f9; }
             perfilAtual = null;
             boxLogin.classList.remove("hidden");
             appConteudo.classList.add("hidden");
+            document.getElementById("telaMenuPrincipal").classList.add("hidden");
+            document.getElementById("telaModuloExtra").classList.add("hidden");
             barraUsuario.classList.add("hidden");
             boxCsv.classList.add("hidden");
             return;
