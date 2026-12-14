@@ -1201,9 +1201,16 @@ th { background: #f1f5f9; }
         const total = catalogo.itens.length;
         const semDepto = catalogo.itens.filter((i) => !i.departamento).length;
         const base = total
-            ? `${total} produtos no catálogo (${semDepto} sem departamento).`
+            ? `✅ ${total.toLocaleString('pt-BR')} produtos no catálogo (${semDepto} sem departamento).`
             : "Nenhum CSV importado ainda.";
         document.getElementById("statusCsv").innerText = extra ? `${extra} ${base}` : base;
+
+        // Exibe também um aviso discreto no cabeçalho se o usuário for Administrador
+        const infoUser = document.getElementById("infoUsuario");
+        if (infoUser && infoUser.innerText.includes("(admin)") && total > 0) {
+            const nomeBase = infoUser.innerText.split(" • ")[0];
+            infoUser.innerText = `${nomeBase} • ${total.toLocaleString('pt-BR')} itens`;
+        }
     }
 
     async function carregarDadosLocais() {
