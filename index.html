@@ -985,13 +985,70 @@ function atualizarFaixaVenceAmanha() {
         const ul = document.getElementById("listaRegistros");
         const hoje = dataHojeIso();
         ul.innerHTML = "";
-        const ativos = registros.filter((reg) => reg.data && reg.data >= hoje);
-        for (const reg of ativos) {
+        registros.forEach((reg, index) => {
+            if (!reg.data || reg.data < hoje) return;
             const li = document.createElement("li");
+            li.style.display = "flex";
+            li.style.justifyContent = "space-between";
+            li.style.alignItems = "center";
+            li.style.gap = "8px";
+            li.style.padding = "8px 0";
+            li.style.borderBottom = "1px solid #e2e8f0";
+
             const depto = reg.departamento ? ` [${reg.departamento}]` : "";
-            li.innerText = `${reg.descricao}${depto} - Vence em: ${isoParaBr(reg.data)}`;
+            li.innerHTML = `
+                <span>${escaparHtml(reg.descricao)}${escaparHtml(depto)} - Vence em: <b>${isoParaBr(reg.data)}</b></span>
+                <button type="button" title="Editar produto" style="width:auto; margin:0; padding:6px 10px; background:#D97706; color:#fff; border-radius:6px; font-size:14px; flex-shrink:0;" onclick="abrirModalEditarItem(${index})">✏️ Editar</button>
+            `;
             ul.appendChild(li);
+        });
+    }
+
+    function abrirModalEditarItem(index) {
+        const reg = registros[index];
+        if (!reg) return;
+        document.getElementById("editItemIndex").value = index;
+        document.getElementById("editItemDesc").value = reg.descricao || "";
+        document.getElementById("editItemDepto").value = reg.departamento || "";
+        document.getElementById("editItemData").value = reg.data || "";
+        document.getElementById("modalEditarItem").classList.remove("hidden");
+    }
+
+    async function salvarEdicaoItem() {
+        const index = Number(document.getElementById("editItemIndex").value);
+        const desc = document.getElementById("editItemDesc").value.trim();
+        const depto = limparDepartamento(document.getElementById("editItemDepto").value);
+        const data = document.getElementById("editItemData").value;
+
+        if (!desc || !data) {
+            alert("Preencha a descrição e a data de validade.");
+            return;
         }
+
+        const reg = registros[index];
+        if (!reg) return;
+
+        reg.descricao = desc;
+        reg.departamento = depto;
+        reg.data = data;
+
+        if (reg.id && typeof window.atualizarValidadeNuvem === "function") {
+            try {
+                await window.atualizarValidadeNuvem(reg.id, {
+                    descricao: desc,
+                    departamento: depto,
+                    data: data
+                });
+            } catch (err) {
+                alert("Erro ao salvar edição na nuvem: " + (err?.message || err));
+            }
+        }
+
+        salvarRegistrosLocal();
+        renderizarRegistros();
+        renderizarRelatorio();
+        atualizarFaixaVenceAmanha();
+        document.getElementById("modalEditarItem").classList.add("hidden");
     }
 
     function obterItensRelatorio() {
