@@ -2845,55 +2845,21 @@ window.excluirValidadeNuvem = async function (docId) {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec || !escutaControlAtiva) return;
 
-        if (reconhecimentoControl) {
-            try { reconhecimentoControl.onend = null; reconhecimentoControl.abort(); } catch (_) {}
-        }
-
         reconhecimentoControl = new SpeechRec();
         reconhecimentoControl.lang = "pt-BR";
-        reconhecimentoControl.continuous = false;
-        reconhecimentoControl.interimResults = true;
-        reconhecimentoControl.maxAlternatives = 3;
-
-        let jaProcessouEstaFala = false;
-
-        reconhecimentoControl.onstart = () => {
-            const status = document.getElementById("statusControlVoz");
-            if (status && escutaControlAtiva) {
-                status.innerText = aguardandoComandoPosWakeWord
-                    ? "🎙️ Pode falar sua pergunta..."
-                    : '🎙️ Ouvindo... Diga "Control" + pergunta';
-            }
-        };
+        reconhecimentoControl.continuous = true;
+        reconhecimentoControl.interimResults = false;
 
         reconhecimentoControl.onresult = (event) => {
-            if (jaProcessouEstaFala) return;
+            const ultimo = event.results[event.results.length - 1];
+            if (!ultimo || !ultimo.isFinal) return;
 
-            let textoParcial = "";
-            let textoFinal = "";
+            const falado = ultimo[0].transcript.trim();
+            const normalizado = falado.toLowerCase();
 
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const res = event.results[i];
-                if (res.isFinal) {
-                    textoFinal += res[0].transcript + " ";
-                } else {
-                    textoParcial += res[0].transcript + " ";
-                }
-            }
-
-            const status = document.getElementById("statusControlVoz");
-            const exibicao = (textoFinal || textoParcial).trim();
-            if (status && exibicao) {
-                status.innerText = `🎙️ "${exibicao}"`;
-            }
-
-            if (!textoFinal.trim()) return;
-
-            const falado = textoFinal.trim();
-            const matchWake = falado.match(/\b(control|controle|contrôle|controu|controlar|controles)\b[,:\s]*(.*)/i);
+            const matchWake = normalizado.match(/\b(control|controle|controu)\b[,:\s]*(.*)/i);
 
             if (matchWake) {
-                jaProcessouEstaFala = true;
                 const comandoDireto = (matchWake[2] || "").trim();
                 const painel = document.getElementById("painelControl");
                 if (painel && painel.classList.contains("hidden")) {
@@ -2907,42 +2873,29 @@ window.excluirValidadeNuvem = async function (docId) {
                 } else {
                     aguardandoComandoPosWakeWord = true;
                     const saudacao = obterSaudacaoHorario();
-                    const primeiroNome = (perfilAtual?.nome || "Wesley").split(" ")[0];
-                    const resp = `${saudacao} ${primeiroNome}! Como posso te ajudar hoje?`;
+                    const primeiroNome = (perfilAtual?.nome || "Parceiro").split(" ")[0];
+                    const resp = `${saudacao}, ${primeiroNome}! Como posso te ajudar hoje?`;
                     adicionarMensagemControl(resp, "control");
                     falarRespostaControl(resp);
                 }
             } else if (aguardandoComandoPosWakeWord && falado.length >= 3) {
-                jaProcessouEstaFala = true;
                 aguardandoComandoPosWakeWord = false;
                 document.getElementById("inputPerguntaControl").value = falado;
                 enviarPerguntaControl();
             }
         };
 
-        reconhecimentoControl.onerror = (e) => {
-            if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
-                escutaControlAtiva = false;
-                atualizarVisualEscutaControl(false);
-                alert("Permissão de microfone bloqueada. Libere o microfone nas configurações do navegador.");
-            }
-        };
-
+        reconhecimentoControl.onerror = () => {};
         reconhecimentoControl.onend = () => {
             if (escutaControlAtiva && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
                 setTimeout(() => {
                     if (escutaControlAtiva) iniciarReconhecimentoVozControl();
-                }, 250);
+                }, 400);
             }
         };
 
-        try {
-            reconhecimentoControl.start();
-        } catch (_) {
-            setTimeout(() => {
-                if (escutaControlAtiva) iniciarReconhecimentoVozControl();
-            }, 500);
-        
+        try { reconhecimentoControl.start(); } catch (_) {}
+    }
 
     function montarContextoOperacionalLoja() {
         const hoje = new Date();
