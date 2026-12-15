@@ -2718,14 +2718,79 @@ window.excluirValidadeNuvem = async function (docId) {
         }
     };
 
+    let vozPreferidaControlURI = localStorage.getItem("sc_control_voz_uri") || "";
+
+    function carregarListaVozesControl() {
+        if (!("speechSynthesis" in window)) return;
+        const vozes = window.speechSynthesis.getVoices() || [];
+        const select = document.getElementById("selectVozControl");
+        if (!select) return;
+
+        const vozesPt = vozes.filter((v) => /pt[-_]?BR|portugu/i.test(v.lang || v.name));
+        const listaFinal = vozesPt.length ? vozesPt : vozes;
+
+        const valorAtual = vozPreferidaControlURI || select.value;
+        select.innerHTML = `<option value="">Voz automática (mais natural)</option>`;
+
+        listaFinal.forEach((v) => {
+            const opt = document.createElement("option");
+            opt.value = v.voiceURI;
+            opt.textContent = v.name.replace(/Microsoft |Google |Online \(Natural\) /g, "").trim();
+            if (v.voiceURI === valorAtual) opt.selected = true;
+            select.appendChild(opt);
+        });
+    }
+
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = carregarListaVozesControl;
+        setTimeout(carregarListaVozesControl, 500);
+    }
+
+    window.salvarVozPreferidaControl = function (uri) {
+        vozPreferidaControlURI = uri || "";
+        localStorage.setItem("sc_control_voz_uri", vozPreferidaControlURI);
+    };
+
+    window.testarVozControl = function () {
+        const primeiroNome = (perfilAtual?.nome || "Wesley").split(" ")[0];
+        falarRespostaControl(`${obterSaudacaoHorario()}, ${primeiroNome}! Essa é a minha nova voz no SuperControl. Ficou melhor assim?`);
+    };
+
+    function escolherMelhorVozPtBr() {
+        const vozes = window.speechSynthesis.getVoices() || [];
+        if (vozPreferidaControlURI) {
+            const escolhida = vozes.find((v) => v.voiceURI === vozPreferidaControlURI);
+            if (escolhida) return escolhida;
+        }
+        const vozesPt = vozes.filter((v) => /pt[-_]?BR/i.test(v.lang));
+        return (
+            vozesPt.find((v) => /natural|neural|google|francisca|antonio|luciana/i.test(v.name)) ||
+            vozesPt[0] ||
+            null
+        );
+    }
+
     function falarRespostaControl(texto) {
         if (!vozFaladaControlAtiva || !("speechSynthesis" in window)) return;
         window.speechSynthesis.cancel();
-        const limpo = texto.replace(/[*#_•]/g, "").trim();
+
+        const limpo = texto
+            .replace(/[*#_•`]/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
         const fala = new SpeechSynthesisUtterance(limpo);
-        fala.lang = "pt-BR";
-        fala.rate = 1.05;
-        fala.pitch = 1.0;
+        const vozEscolhida = escolherMelhorVozPtBr();
+        if (vozEscolhida) {
+            fala.voice = vozEscolhida;
+            fala.lang = vozEscolhida.lang || "pt-BR";
+        } else {
+            fala.lang = "pt-BR";
+        }
+
+        // Ritmo e entonação mais próximos de conversa humana
+        fala.rate = 1.02;
+        fala.pitch = 1.02;
 
         fala.onstart = () => {
             if (reconhecimentoControl && escutaControlAtiva) {
@@ -2881,11 +2946,12 @@ ${resumoValidades.length ? resumoValidades.join("\n") : "Nenhum produto cadastra
         const msgPensando = adicionarMensagemControl("Deixa eu conferir aqui no sistema...", "control");
 
         const contextoLoja = montarContextoOperacionalLoja();
-        const instrucaoSistema = `Você é o Control, o assistente virtual inteligente e parceiro operacional do sistema SuperControl de supermercados.
-Fale de forma natural, humana, educada, espontânea e objetiva — como um colega de trabalho experiente que olha os dados do sistema na hora e responde diretamente, sem parecer um robô.
-Cumprimente o usuário pelo primeiro nome quando fizer sentido (ex: "${obterSaudacaoHorario()}, ${(perfilAtual?.nome || "").split(" ")[0]}!").
-Baseie-se EXCLUSIVAMENTE nos dados reais da loja fornecidos abaixo. Quando perguntarem sobre produtos vencendo na semana, hoje ou próximos dias, calcule corretamente com base na data atual, agrupe por seção/departamento e cite os nomes dos produtos e datas de validade. Se não houver itens vencendo no período perguntado, avise com tranquilidade.
-Evite textos longos demais ou formatação cheia de asteriscos, pois sua resposta também será lida em voz alta.
+        const instrucaoSistema = `Você é o Control, o braço direito operacional e assistente virtual do sistema SuperControl.
+Converse de forma bem natural, leve, espontânea e próxima — como um colega de confiança no dia a dia do supermercado, nunca como um robô ou manual técnico.
+Use contrações naturais do português falado ("tá", "pra", "olha só", "deixa eu ver aqui") com moderação e simpatia.
+Chame o usuário pelo primeiro nome ("${(perfilAtual?.nome || "").split(" ")[0]}") de forma natural.
+Baseie-se EXCLUSIVAMENTE nos dados reais da loja abaixo. Ao falar de validades, agrupe por seção/departamento de forma clara e direta, como se estivesse falando no rádio ou pessoalmente.
+Não use markdown, asteriscos, negrito ou listas cheias de símbolos, pois tudo o que você escrever será falado em voz alta.
 
 DADOS EM TEMPO REAL DO SISTEMA:
 ${contextoLoja}`;
@@ -2956,6 +3022,12 @@ ${contextoLoja}`;
             <div style="display:flex; gap:6px;">
                 <button type="button" id="btnEscutaContinua" onclick="alternarEscutaContinuaControl()" style="margin:0; padding:8px; font-size:13px; background:#059669; color:#fff;">🎙️ Ativar Voz ("Control")</button>
                 <button type="button" id="btnMudoControl" onclick="alternarVozFaladaControl()" style="width:auto; margin:0; padding:8px 12px; font-size:13px; background:#E2E8F0; color:#0F2A4A;" title="Ativar/Silenciar resposta falada">🔊</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <select id="selectVozControl" onchange="salvarVozPreferidaControl(this.value)" style="margin:0; padding:6px 8px; font-size:12px; background:#F1F5F9; color:#0F2A4A; border:1px solid #CBD5E1; border-radius:8px; flex:1;">
+                    <option value="">Voz automática (mais natural)</option>
+                </select>
+                <button type="button" onclick="testarVozControl()" style="width:auto; margin:0; padding:6px 10px; font-size:12px; background:#E2E8F0; color:#0F2A4A; border-radius:8px;">Testar</button>
             </div>
         </div>
     </div></body>
