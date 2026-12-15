@@ -2894,7 +2894,7 @@ ${contextoLoja}`;
         if (historicoControl.length > 10) historicoControl = historicoControl.slice(-10);
 
         try {
-            const urlGemini = ["https:/", "generativelanguage.googleapis.com", "v1beta", "models", "gemini-2.5-flash:generateContent?key=" + encodeURIComponent(chaveGeminiAtual)].join("/");
+            const urlGemini = ["https:/", "generativelanguage.googleapis.com", "v1beta", "models", "gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(chaveGeminiAtual)].join("/");
             const resp = await fetch(urlGemini, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
