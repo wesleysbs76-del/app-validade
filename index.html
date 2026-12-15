@@ -2921,20 +2921,33 @@ window.excluirValidadeNuvem = async function (docId) {
         };
 
         reconhecimentoControl.onerror = (e) => {
-            if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
-                escutaControlAtiva = false;
-                atualizarVisualEscutaControl(false);
-                alert("Permissão de microfone bloqueada. Libere o microfone nas configurações do navegador.");
-            }
-        };
+    const status = document.getElementById("statusControlVoz");
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      escutaControlAtiva = false;
+      atualizarVisualEscutaControl(false);
+      alert("Permissão de microfone bloqueada! Verifique se o site está em HTTPS.");
+      return;
+    }
+    // Ignora apenas "no-speech" (quando ninguém falou nada) e "aborted"
+    if (e.error !== "no-speech" && e.error !== "aborted") {
+      if (status) status.innerText = "⚠️ Erro no microfone: " + e.error;
+      console.warn("Erro voz Control:", e.error);
+    }
+  };
 
-        reconhecimentoControl.onend = () => {
-            if (escutaControlAtiva && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
-                setTimeout(() => {
-                    if (escutaControlAtiva) iniciarReconhecimentoVozControl();
-                }, 250);
-            }
-        };
+  reconhecimentoControl.onend = () => {
+    if (escutaControlAtiva && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+      setTimeout(() => {
+        if (escutaControlAtiva) {
+          try {
+            iniciarReconhecimentoVozControl();
+          } catch (err) {
+            console.warn("Falha ao reiniciar voz:", err);
+          }
+        }
+      }, 350);
+    }
+  };
 
         try {
             reconhecimentoControl.start();
