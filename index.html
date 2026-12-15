@@ -2842,29 +2842,41 @@ window.excluirValidadeNuvem = async function (docId) {
     }
 
     function iniciarReconhecimentoVozControl() {
-        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec || !escutaControlAtiva) return;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec || !escutaControlAtiva) return;
 
-        if (reconhecimentoControl) {
-            try { reconhecimentoControl.onend = null; reconhecimentoControl.abort(); } catch (_) {}
-        }
+  if (window.speechSynthesis && window.speechSynthesis.speaking) {
+    setTimeout(iniciarReconhecimentoVozControl, 400);
+    return;
+  }
 
-        reconhecimentoControl = new SpeechRec();
-        reconhecimentoControl.lang = "pt-BR";
-        reconhecimentoControl.continuous = false;
-        reconhecimentoControl.interimResults = true;
-        reconhecimentoControl.maxAlternatives = 3;
+  if (reconhecimentoControl) {
+    try { reconhecimentoControl.onend = null; reconhecimentoControl.abort(); } catch (_) {}
+  }
 
-        let jaProcessouEstaFala = false;
+  reconhecimentoControl = new SpeechRec();
+  reconhecimentoControl.lang = "pt-BR";
+  reconhecimentoControl.continuous = false;
+  reconhecimentoControl.interimResults = false;
+  reconhecimentoControl.maxAlternatives = 1;
 
-        reconhecimentoControl.onstart = () => {
-            const status = document.getElementById("statusControlVoz");
-            if (status && escutaControlAtiva) {
-                status.innerText = aguardandoComandoPosWakeWord
-                    ? "🎙️ Pode falar sua pergunta..."
-                    : '🎙️ Ouvindo... Diga "Control" + pergunta';
-            }
-        };
+  let jaProcessouEstaFala = false;
+
+  reconhecimentoControl.onstart = () => {
+    const status = document.getElementById("statusControlVoz");
+    if (status && escutaControlAtiva) {
+      status.innerText = aguardandoComandoPosWakeWord
+        ? "🗣️ Pode falar sua pergunta..."
+        : "🎙️ Ouvindo... Diga 'Control' + pergunta";
+    }
+  };
+
+  reconhecimentoControl.onspeechstart = () => {
+    const status = document.getElementById("statusControlVoz");
+    if (status && escutaControlAtiva) {
+      status.innerText = "🔊 Captando sua voz...";
+    }
+  };
 
         reconhecimentoControl.onresult = (event) => {
             if (jaProcessouEstaFala) return;
