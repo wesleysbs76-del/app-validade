@@ -348,6 +348,238 @@
     color: #0f2942;
     font-weight: 600;
 }
+/* === ESTILOS PARTE 2: SETORES, TAREFAS EM LOOP E PAUSA === */
+.ck-grid-setores {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.ck-btn-setor {
+    min-height: 54px;
+    background-color: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f2942;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    cursor: pointer;
+    position: relative;
+}
+
+.ck-btn-setor.concluido {
+    background-color: #ecfdf5;
+    border-color: #10b981;
+    color: #065f46;
+}
+
+.ck-badge-qtd {
+    font-size: 0.75rem;
+    background-color: #10b981;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-weight: 700;
+}
+
+/* Barra do Setor Ativo */
+.ck-banner-setor {
+    background-color: #0f2942;
+    color: #ffffff;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.ck-banner-setor strong {
+    font-size: 1.05rem;
+}
+
+/* Atalhos rápidos */
+.ck-grid-atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ck-chip-atalho {
+    background-color: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    color: #1e293b;
+    border-radius: 20px;
+    padding: 8px 13px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ck-chip-atalho.ativo {
+    background-color: #0f2942;
+    border-color: #0f2942;
+    color: #ffffff;
+}
+
+.ck-textarea {
+    width: 100%;
+    min-height: 85px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+}
+
+/* Pergunta de Foto Sim / Não */
+.ck-box-foto {
+    background-color: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.ck-botoes-sim-nao {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.ck-btn-opcao {
+    padding: 11px;
+    border-radius: 8px;
+    border: 1.5px solid #94a3b8;
+    background-color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.ck-btn-opcao.selecionado-sim {
+    background-color: #0f2942;
+    color: #ffffff;
+    border-color: #0f2942;
+}
+
+.ck-btn-opcao.selecionado-nao {
+    background-color: #475569;
+    color: #ffffff;
+    border-color: #475569;
+}
+
+.ck-preview-foto {
+    width: 100%;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-top: 10px;
+    border: 1px solid #cbd5e1;
+}
+
+/* Botões de Ação do Loop */
+.ck-btn-acao-primaria {
+    width: 100%;
+    background-color: #0f2942;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.ck-btn-acao-sucesso {
+    width: 100%;
+    background-color: #059669;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.ck-btn-acao-pausa {
+    width: 100%;
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1.5px solid #f59e0b;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 14px;
+}
+
+/* Lista de itens já lançados no setor */
+.ck-lista-lancados {
+    margin-top: 14px;
+    border-top: 1.5px dashed #cbd5e1;
+    padding-top: 12px;
+}
+
+.ck-card-item {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+}
+
+/* Modal de Decisão (Próximo Setor x Finalizar / Retomar) */
+.ck-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 41, 66, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 9999;
+}
+
+.ck-modal-box {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 20px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+}
+
+.ck-modal-box h3 {
+    margin: 0 0 8px 0;
+    color: #0f2942;
+    font-size: 1.15rem;
+}
+
+.ck-modal-box p {
+    margin: 0 0 16px 0;
+    color: #475569;
+    font-size: 0.92rem;
+    line-height: 1.4;
+}
 
     </style>
 </head>
@@ -734,6 +966,119 @@
                 <option value="18:00">Programado: 18:00</option>
                 <option value="21:00">Programado: 21:00</option>
             </select>
+        </div>
+    </div>
+    <!-- TELA 2: SELEÇÃO DOS 16 SETORES -->
+    <div id="ckTela2" class="ck-etapa" style="display: none;">
+        <div class="ck-header-bar">
+            <span>Vistoria</span>
+            <span id="ckInfoVistoriador">Etapa 2 de 3</span>
+        </div>
+        <button type="button" class="ck-btn-voltar" onclick="mostrarEtapaChecklist('ckTela1')">← Alterar Cargo / Notificação</button>
+
+        <div class="ck-titulo-secao">Selecione o setor para vistoriar:</div>
+        <div id="ckGridSetores" class="ck-grid-setores"></div>
+
+        <button type="button" class="ck-btn-acao-pausa" onclick="pausarVistoriaParaDepois()">
+            ⏸️ Terminar Vistoria Depois
+        </button>
+
+        <button type="button" class="ck-btn-acao-sucesso" onclick="finalizarVistoriaCompleta()">
+            🏁 Finalizar Vistoria e Ver Resumo
+        </button>
+    </div>
+
+    <!-- TELA 3: REGISTRO CONTÍNUO DE TAREFAS DENTRO DO SETOR -->
+    <div id="ckTela3" class="ck-etapa" style="display: none;">
+        <div class="ck-header-bar">
+            <span>Vistoria do Setor</span>
+            <span id="ckContadorSetor">0 itens</span>
+        </div>
+
+        <div class="ck-banner-setor">
+            <div>
+                <small style="opacity: 0.8; display: block;">Setor em vistoria:</small>
+                <strong id="ckNomeSetorAtual">Açougue</strong>
+            </div>
+            <span style="font-size: 1.4rem;">📋</span>
+        </div>
+
+        <div class="ck-titulo-secao">Atalhos rápidos (toque para marcar):</div>
+        <div id="ckGridAtalhos" class="ck-grid-atalhos"></div>
+
+        <div class="ck-titulo-secao">O que precisa fazer ou arrumar?</div>
+        <textarea id="ckTextoTarefa" class="ck-textarea" placeholder="Digite aqui o que precisa ser feito ou arrumado neste setor..."></textarea>
+
+        <div class="ck-box-foto">
+            <strong style="font-size: 0.92rem; color: #0f2942;">📷 Deseja tirar foto deste item?</strong>
+            <div class="ck-botoes-sim-nao">
+                <button type="button" id="ckBtnFotoSim" class="ck-btn-opcao" onclick="escolherOpcaoFoto(true)">Sim (Tirar Foto)</button>
+                <button type="button" id="ckBtnFotoNao" class="ck-btn-opcao selecionado-nao" onclick="escolherOpcaoFoto(false)">Não</button>
+            </div>
+            <input type="file" id="ckInputFoto" accept="image/*" capture="environment" style="display: none;" onchange="processarFotoTarefa(event)">
+            <img id="ckPreviewFoto" class="ck-preview-foto" style="display: none;" alt="Prévia da foto">
+        </div>
+
+        <button type="button" class="ck-btn-acao-primaria" onclick="adicionarTarefaNoSetor()">
+            ➕ Adicionar Próxima Tarefa neste Setor
+        </button>
+
+        <button type="button" class="ck-btn-acao-sucesso" onclick="abrirModalConcluirSetor()">
+            ✅ Concluir este Setor
+        </button>
+
+        <button type="button" class="ck-btn-acao-pausa" onclick="pausarVistoriaParaDepois()">
+            ⏸️ Terminar Vistoria Depois
+        </button>
+
+        <!-- Lista de tarefas já adicionadas neste setor -->
+        <div id="ckListaTarefasSetor" class="ck-lista-lancados" style="display: none;">
+            <div class="ck-titulo-secao" style="margin-top: 0;">Itens já registrados neste setor:</div>
+            <div id="ckContainerCardsSetor"></div>
+        </div>
+    </div>
+
+    <!-- TELA 4: RESUMO RÁPIDO DA VISTORIA FINALIZADA -->
+    <div id="ckTela4" class="ck-etapa" style="display: none;">
+        <div class="ck-header-bar">
+            <span>Vistoria Concluída</span>
+            <span>Resumo</span>
+        </div>
+        <button type="button" class="ck-btn-voltar" onclick="voltarParaTela0()">← Voltar ao Menu Checklist</button>
+        <div id="ckResumoFinalContainer"></div>
+    </div>
+
+    <!-- MODAL 1: DECISÃO AO CONCLUIR O SETOR -->
+    <div id="ckModalFimSetor" class="ck-modal-overlay" style="display: none;">
+        <div class="ck-modal-box">
+            <h3>Setor Concluído!</h3>
+            <p id="ckTextoModalFimSetor">O que você deseja fazer agora?</p>
+            <button type="button" class="ck-btn-acao-primaria" onclick="irParaProximoSetor()">
+                ➡️ Ir para o Próximo Setor
+            </button>
+            <button type="button" class="ck-btn-acao-sucesso" onclick="finalizarVistoriaCompleta()">
+                🏁 Finalizar Vistoria
+            </button>
+            <button type="button" class="ck-btn-opcao" style="width: 100%; margin-top: 4px;" onclick="fecharModalCk('ckModalFimSetor')">
+                Cancelar (voltar ao setor)
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETECTADA VISTORIA EM ABERTO (RETOMAR OU FINALIZAR) -->
+    <div id="ckModalRetomar" class="ck-modal-overlay" style="display: none;">
+        <div class="ck-modal-box">
+            <h3>⚠️ Vistoria em Aberto Encontrada</h3>
+            <p id="ckTextoModalRetomar">Você possui uma vistoria não finalizada. Deseja retomar de onde parou ou finalizar a vistoria em aberto?</p>
+            <button type="button" class="ck-btn-acao-primaria" onclick="retomarVistoriaDeOndeParou()">
+                ▶️ Retomar de Onde Parou
+            </button>
+            <button type="button" class="ck-btn-acao-sucesso" onclick="finalizarVistoriaEmAberto()">
+                🏁 Finalizar Vistoria em Aberto
+            </button>
+            <button type="button" class="ck-btn-opcao" style="width: 100%; margin-top: 4px;" onclick="fecharModalCk('ckModalRetomar')">
+                Fechar
+            </button>
         </div>
     </div>
 
@@ -2554,7 +2899,7 @@ function cancelarERecomecarColeta() {
     .no-print { display: none !important; }
   }
 </style>
-<div id="moduloChecklist">
+<!--<div id="moduloChecklist">
   <div id="ckTelaMenu" class="ck-card">
     <div class="ck-topo">
       <h2>📋 Checklist</h2>
@@ -2736,6 +3081,7 @@ function cancelarERecomecarColeta() {
     <input type="file" id="inputFotoSolucao" accept="image/*" capture="environment" style="display:none;" onchange="processarFotoSolucao(event)">
   </div>
 </div>
+-->
 <script type="module">
 // ==================== LÓGICA CHECKLIST / VISTORIA (MODULE) ====================
 const CK_CARGOS = ["Colaborador", "Encarregado", "Gerente", "Gestor", "Nutricionista", "Subencarregado"];
@@ -3267,6 +3613,314 @@ window.abrirOpcoesVistoria = function () {
 
 window.iniciarNovaVistoria = function () {
     window.mostrarEtapaChecklist('ckTela1');
+};
+// === DADOS E LÓGICA DA PARTE 2: SETORES, LOOP E PAUSA ===
+const CK_SETORES = [
+    "Açougue", "Frios", "Padaria", "Hortifruti",
+    "Cozinha", "Depósito", "Estacionamento", "Refeitório",
+    "Frente de Caixa", "Salão de Vendas", "Almoxarifado", "Sobreloja",
+    "Casa de Máquinas", "Trocas", "Câmara e Contêiner", "Elevadores"
+];
+
+const CK_ATALHOS = [
+    "Limpeza", "Organização", "Mesa", "Parede", "Teto",
+    "Equipamento", "Balcão", "Geladeira", "Câmara Fria",
+    "Caixas", "Facas", "Tábua", "Vidro", "Piso", "Iluminação"
+];
+
+const CHAVE_VISTORIA_ABERTA = "supercontrol_vistoria_pausada";
+const CHAVE_HISTORICO_VISTORIAS = "supercontrol_vistorias_concluidas";
+
+let vistoriaAtual = null;
+let atalhosSelecionados = [];
+let fotoAtualBase64 = null;
+
+function salvarEstadoVistoriaAberta() {
+    if (vistoriaAtual) {
+        localStorage.setItem(CHAVE_VISTORIA_ABERTA, JSON.stringify(vistoriaAtual));
+    }
+}
+
+window.fecharModalCk = function (idModal) {
+    const el = document.getElementById(idModal);
+    if (el) el.style.display = "none";
+};
+
+window.abrirOpcoesVistoria = function () {
+    window.mostrarEtapaChecklist("ckTela0B");
+    const salva = localStorage.getItem(CHAVE_VISTORIA_ABERTA);
+    const btnContinuar = document.getElementById("btnContinuarVistoria");
+    if (btnContinuar) {
+        btnContinuar.style.display = salva ? "flex" : "none";
+    }
+    if (salva) {
+        const dados = JSON.parse(salva);
+        const totalItens = dados.itens ? dados.itens.length : 0;
+        const ondeParou = dados.setorAtual ? `no setor <strong>${dados.setorAtual}</strong>` : "na escolha de setores";
+        document.getElementById("ckTextoModalRetomar").innerHTML =
+            `Existe uma vistoria em aberto iniciada por <strong>${dados.cargo}</strong> (${totalItens} item(ns) registrado(s)), parada ${ondeParou}. O que deseja fazer?`;
+        document.getElementById("ckModalRetomar").style.display = "flex";
+    }
+};
+
+window.continuarVistoriaPausada = function () {
+    document.getElementById("ckModalRetomar").style.display = "flex";
+};
+
+window.retomarVistoriaDeOndeParou = function () {
+    window.fecharModalCk("ckModalRetomar");
+    const salva = localStorage.getItem(CHAVE_VISTORIA_ABERTA);
+    if (!salva) return;
+    vistoriaAtual = JSON.parse(salva);
+    if (vistoriaAtual.setorAtual) {
+        window.abrirSetorVistoria(vistoriaAtual.setorAtual);
+    } else {
+        window.renderizarGradeSetores();
+        window.mostrarEtapaChecklist("ckTela2");
+    }
+};
+
+window.finalizarVistoriaEmAberto = function () {
+    window.fecharModalCk("ckModalRetomar");
+    const salva = localStorage.getItem(CHAVE_VISTORIA_ABERTA);
+    if (!salva) return;
+    vistoriaAtual = JSON.parse(salva);
+    window.finalizarVistoriaCompleta();
+};
+
+window.selecionarCargo = function (cargo) {
+    const horarioNotif = document.getElementById("ckHorarioNotif")?.value || "imediato";
+    vistoriaAtual = {
+        id: "VIS-" + Date.now(),
+        cargo: cargo,
+        horarioNotif: horarioNotif,
+        dataInicio: new Date().toLocaleString("pt-BR"),
+        setorAtual: null,
+        setoresConcluidos: [],
+        itens: []
+    };
+    salvarEstadoVistoriaAberta();
+    window.renderizarGradeSetores();
+    window.mostrarEtapaChecklist("ckTela2");
+};
+
+window.renderizarGradeSetores = function () {
+    const grid = document.getElementById("ckGridSetores");
+    if (!grid || !vistoriaAtual) return;
+    document.getElementById("ckInfoVistoriador").innerText = `👤 ${vistoriaAtual.cargo}`;
+
+    grid.innerHTML = CK_SETORES.map(setor => {
+        const qtd = vistoriaAtual.itens.filter(i => i.setor === setor).length;
+        const concluido = vistoriaAtual.setoresConcluidos.includes(setor) || qtd > 0;
+        const badge = qtd > 0 ? `<span class="ck-badge-qtd">${qtd} item(ns)</span>` : "";
+        return `
+            <button type="button" class="ck-btn-setor ${concluido ? 'concluido' : ''}" onclick="abrirSetorVistoria('${setor}')">
+                <span>${concluido ? '✅ ' : ''}${setor}</span>
+                ${badge}
+            </button>
+        `;
+    }).join("");
+};
+
+window.abrirSetorVistoria = function (nomeSetor) {
+    vistoriaAtual.setorAtual = nomeSetor;
+    salvarEstadoVistoriaAberta();
+
+    document.getElementById("ckNomeSetorAtual").innerText = nomeSetor;
+    limparFormularioTarefa();
+    renderizarAtalhos();
+    renderizarItensDoSetorAtual();
+    window.mostrarEtapaChecklist("ckTela3");
+};
+
+function renderizarAtalhos() {
+    const container = document.getElementById("ckGridAtalhos");
+    if (!container) return;
+    container.innerHTML = CK_ATALHOS.map(atalho => {
+        const ativo = atalhosSelecionados.includes(atalho) ? "ativo" : "";
+        return `<button type="button" class="ck-chip-atalho ${ativo}" onclick="alternarAtalho('${atalho}')">${atalho}</button>`;
+    }).join("");
+}
+
+window.alternarAtalho = function (atalho) {
+    if (atalhosSelecionados.includes(atalho)) {
+        atalhosSelecionados = atalhosSelecionados.filter(a => a !== atalho);
+    } else {
+        atalhosSelecionados.push(atalho);
+    }
+    renderizarAtalhos();
+};
+
+window.escolherOpcaoFoto = function (tirarFoto) {
+    const btnSim = document.getElementById("ckBtnFotoSim");
+    const btnNao = document.getElementById("ckBtnFotoNao");
+    const inputFoto = document.getElementById("ckInputFoto");
+    const preview = document.getElementById("ckPreviewFoto");
+
+    if (tirarFoto) {
+        btnSim.classList.add("selecionado-sim");
+        btnNao.classList.remove("selecionado-nao");
+        inputFoto.click();
+    } else {
+        btnNao.classList.add("selecionado-nao");
+        btnSim.classList.remove("selecionado-sim");
+        fotoAtualBase64 = null;
+        inputFoto.value = "";
+        preview.style.display = "none";
+    }
+};
+
+window.processarFotoTarefa = function (event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            const canvas = document.createElement("canvas");
+            const maxW = 700;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            fotoAtualBase64 = canvas.toDataURL("image/jpeg", 0.7);
+
+            const preview = document.getElementById("ckPreviewFoto");
+            preview.src = fotoAtualBase64;
+            preview.style.display = "block";
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+};
+
+function limparFormularioTarefa() {
+    atalhosSelecionados = [];
+    fotoAtualBase64 = null;
+    const txt = document.getElementById("ckTextoTarefa");
+    if (txt) txt.value = "";
+    const preview = document.getElementById("ckPreviewFoto");
+    if (preview) preview.style.display = "none";
+    const btnSim = document.getElementById("ckBtnFotoSim");
+    const btnNao = document.getElementById("ckBtnFotoNao");
+    if (btnSim) btnSim.classList.remove("selecionado-sim");
+    if (btnNao) btnNao.classList.add("selecionado-nao");
+    renderizarAtalhos();
+}
+
+window.adicionarTarefaNoSetor = function () {
+    const texto = document.getElementById("ckTextoTarefa").value.trim();
+    if (atalhosSelecionados.length === 0 && !texto) {
+        alert("Selecione pelo menos um atalho ou digite o que precisa ser feito/arrumado.");
+        return;
+    }
+
+    vistoriaAtual.itens.push({
+        id: "ITEM-" + Date.now(),
+        setor: vistoriaAtual.setorAtual,
+        atalhos: [...atalhosSelecionados],
+        descricao: texto,
+        foto: fotoAtualBase64,
+        status: "aberto",
+        criadoEm: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    });
+
+    salvarEstadoVistoriaAberta();
+    limparFormularioTarefa();
+    renderizarItensDoSetorAtual();
+};
+
+function renderizarItensDoSetorAtual() {
+    const itensSetor = vistoriaAtual.itens.filter(i => i.setor === vistoriaAtual.setorAtual);
+    document.getElementById("ckContadorSetor").innerText = `${itensSetor.length} item(ns)`;
+
+    const boxLista = document.getElementById("ckListaTarefasSetor");
+    const container = document.getElementById("ckContainerCardsSetor");
+
+    if (itensSetor.length === 0) {
+        boxLista.style.display = "none";
+        return;
+    }
+
+    boxLista.style.display = "block";
+    container.innerHTML = itensSetor.map((item, idx) => {
+        const tags = item.atalhos.length ? `<strong>[${item.atalhos.join(", ")}]</strong> ` : "";
+        const temFoto = item.foto ? " 📷" : "";
+        return `
+            <div class="ck-card-item">
+                <div>${idx + 1}. ${tags}${item.descricao || "Verificar item marcado"}${temFoto}</div>
+            </div>
+        `;
+    }).join("");
+}
+
+window.abrirModalConcluirSetor = function () {
+    const textoPendente = document.getElementById("ckTextoTarefa").value.trim();
+    if (atalhosSelecionados.length > 0 || textoPendente) {
+        window.adicionarTarefaNoSetor();
+    }
+
+    if (!vistoriaAtual.setoresConcluidos.includes(vistoriaAtual.setorAtual)) {
+        vistoriaAtual.setoresConcluidos.push(vistoriaAtual.setorAtual);
+    }
+    salvarEstadoVistoriaAberta();
+
+    const qtdSetor = vistoriaAtual.itens.filter(i => i.setor === vistoriaAtual.setorAtual).length;
+    document.getElementById("ckTextoModalFimSetor").innerHTML =
+        `Você registrou <strong>${qtdSetor} tarefa(s)</strong> no setor <strong>${vistoriaAtual.setorAtual}</strong>. Deseja ir para o próximo setor ou finalizar a vistoria?`;
+    document.getElementById("ckModalFimSetor").style.display = "flex";
+};
+
+window.irParaProximoSetor = function () {
+    window.fecharModalCk("ckModalFimSetor");
+    vistoriaAtual.setorAtual = null;
+    salvarEstadoVistoriaAberta();
+    window.renderizarGradeSetores();
+    window.mostrarEtapaChecklist("ckTela2");
+};
+
+window.pausarVistoriaParaDepois = function () {
+    const tela3Visivel = document.getElementById("ckTela3").style.display === "block";
+    if (tela3Visivel) {
+        const textoPendente = document.getElementById("ckTextoTarefa").value.trim();
+        if (atalhosSelecionados.length > 0 || textoPendente) {
+            window.adicionarTarefaNoSetor();
+        }
+    }
+    salvarEstadoVistoriaAberta();
+    alert("⏸️ Vistoria salva! Quando você voltar em Checklist > Vistoria, poderá retomar exatamente de onde parou.");
+    window.voltarMenuPrincipal();
+};
+
+window.finalizarVistoriaCompleta = function () {
+    window.fecharModalCk("ckModalFimSetor");
+    if (!vistoriaAtual) return;
+
+    vistoriaAtual.dataFim = new Date().toLocaleString("pt-BR");
+    vistoriaAtual.statusGeral = "finalizada";
+
+    const historico = JSON.parse(localStorage.getItem(CHAVE_HISTORICO_VISTORIAS) || "[]");
+    historico.unshift(vistoriaAtual);
+    localStorage.setItem(CHAVE_HISTORICO_VISTORIAS, JSON.stringify(historico));
+    localStorage.removeItem(CHAVE_VISTORIA_ABERTA);
+
+    const total = vistoriaAtual.itens.length;
+    const resumoHtml = `
+        <div class="ck-box-notif" style="margin-bottom: 14px;">
+            <strong>✅ Vistoria Finalizada com Sucesso!</strong><br>
+            <small>Vistoriador: ${vistoriaAtual.cargo} | Total: ${total} pendência(s)</small>
+        </div>
+        ${vistoriaAtual.itens.map((it, i) => `
+            <div class="ck-card-item">
+                <strong>${i + 1}. ${it.setor}</strong> — ${it.atalhos.join(", ")}<br>
+                <span>${it.descricao || ""}</span>
+                ${it.foto ? `<img src="${it.foto}" class="ck-preview-foto">` : ""}
+            </div>
+        `).join("") || "<p>Nenhuma pendência registrada nesta vistoria.</p>"}
+    `;
+    document.getElementById("ckResumoFinalContainer").innerHTML = resumoHtml;
+    vistoriaAtual = null;
+    window.mostrarEtapaChecklist("ckTela4");
 };
 
 
