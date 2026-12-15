@@ -407,28 +407,36 @@
 }
 
 /* Atalhos rápidos */
+/* Atalhos rápidos em 3 colunas */
 .ck-grid-atalhos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 14px;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
 }
 
 .ck-chip-atalho {
-    background-color: #f1f5f9;
-    border: 1.5px solid #cbd5e1;
-    color: #1e293b;
-    border-radius: 20px;
-    padding: 8px 13px;
-    font-size: 0.85rem;
-    font-weight: 600;
+    width: 100% !important;
+    min-height: 40px !important;
+    background-color: #f1f5f9 !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f2942 !important;
+    border-radius: 10px !important;
+    padding: 8px 4px !important;
+    font-size: 0.8rem !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
     cursor: pointer;
 }
 
 .ck-chip-atalho.ativo {
-    background-color: #0f2942;
-    border-color: #0f2942;
-    color: #ffffff;
+    background-color: #0f2942 !important;
+    border-color: #0f2942 !important;
+    color: #ffffff !important;
 }
 
 .ck-textarea {
@@ -464,15 +472,35 @@
     border-radius: 8px;
     border: 1.5px solid #94a3b8;
     background-color: #ffffff;
+    color: #0f2942;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
+    margin: 0 !important;
     cursor: pointer;
 }
 
-.ck-btn-opcao.selecionado-sim {
-    background-color: #0f2942;
-    color: #ffffff;
-    border-color: #0f2942;
+#ckBtnFotoSim {
+    background-color: #e0f2fe !important;
+    border: 1.5px solid #0284c7 !important;
+    color: #0369a1 !important;
+}
+
+#ckBtnFotoSim.selecionado-sim {
+    background-color: #0f2942 !important;
+    border-color: #0f2942 !important;
+    color: #ffffff !important;
+}
+
+#ckBtnFotoNao {
+    background-color: #f1f5f9 !important;
+    border: 1.5px solid #94a3b8 !important;
+    color: #334155 !important;
+}
+
+#ckBtnFotoNao.selecionado-nao {
+    background-color: #475569 !important;
+    border-color: #475569 !important;
+    color: #ffffff !important;
 }
 
 .ck-btn-opcao.selecionado-nao {
