@@ -2930,6 +2930,44 @@ ${resumoValidades.length ? resumoValidades.join("\n") : "Nenhum produto cadastra
         `.trim();
     }
 
+    async function buscarClimaENoticiasTempoReal(pergunta) {
+        const p = pergunta.toLowerCase();
+        let extras = [];
+
+        if (/tempo|clima|chuva|chover|temperatura|calor|frio|previs[aã]o/.test(p)) {
+            try {
+                const urlClima = ["https:/", "api.open-meteo.com", "v1", "forecast?latitude=-16.3281&longitude=-48.953&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo"].join("/");
+                const rClima = await fetch(urlClima);
+                if (rClima.ok) {
+                    const c = await rClima.json();
+                    const tempAtual = c?.current?.temperature_2m;
+                    const umidade = c?.current?.relative_humidity_2m;
+                    const maxHoje = c?.daily?.temperature_2m_max?.[0];
+                    const minHoje = c?.daily?.temperature_2m_min?.[0];
+                    const probChuva = c?.daily?.precipitation_probability_max?.[0];
+                    extras.push(`PREVISÃO DO TEMPO REAL EM ANÁPOLIS-GO HOJE: Agora faz ${tempAtual}°C (umidade ${umidade}%). Mínima de ${minHoje}°C, máxima de ${maxHoje}°C e chance de chuva de ${probChuva}%.`);
+                }
+            } catch (_) {}
+        }
+
+        if (/not[ií]cia|acontecendo|manchete|jornal|novidade|hoje no brasil|mundo/.test(p)) {
+            try {
+                const rssUrl = encodeURIComponent(["https:/", "news.google.com", "rss?hl=pt-BR&gl=BR&ceid=BR:pt-419"].join("/"));
+                const urlNews = ["https:/", "api.rss2json.com", "v1", "api.json?rss_url=" + rssUrl].join("/");
+                const rNews = await fetch(urlNews);
+                if (rNews.ok) {
+                    const n = await rNews.json();
+                    const top5 = (n?.items || []).slice(0, 5).map((item, idx) => `${idx + 1}. ${item.title}`).join("\n");
+                    if (top5) {
+                        extras.push(`PRINCIPAIS MANCHETES DE NOTÍCIAS DE HOJE:\n${top5}`);
+                    }
+                }
+            } catch (_) {}
+        }
+
+        return extras.length ? "\n\nINFORMAÇÕES EXTERNAS EM TEMPO REAL:\n" + extras.join("\n\n") : "";
+    }
+
     window.enviarPerguntaControl = async function () {
         const input = document.getElementById("inputPerguntaControl");
         const pergunta = (input?.value || "").trim();
@@ -2945,19 +2983,21 @@ ${resumoValidades.length ? resumoValidades.join("\n") : "Nenhum produto cadastra
             return;
         }
 
-        const msgPensando = adicionarMensagemControl("Deixa eu conferir aqui no sistema...", "control");
+        const msgPensando = adicionarMensagemControl("Deixa eu ver aqui...", "control");
 
         const contextoLoja = montarContextoOperacionalLoja();
-        const instrucaoSistema = `Você é o Control, o braço direito operacional e assistente virtual inteligente do sistema SuperControl.
-Converse de forma bem natural, leve, espontânea e próxima — como um colega de confiança no dia a dia do supermercado, nunca como um robô ou manual técnico.
-Use contrações naturais do português falado ("tá", "pra", "olha só", "deixa eu ver aqui") com moderação e simpatia, e chame o usuário pelo primeiro nome ("${(perfilAtual?.nome || "").split(" ")[0]}") de forma natural.
-Você tem duas capacidades principais:
-1) OPERAÇÃO DA LOJA: Quando perguntarem sobre validades, produtos, seções ou dados do supermercado, consulte os DADOS EM TEMPO REAL DO SISTEMA abaixo, agrupando por seção/departamento de forma clara e direta.
-2) CONHECIMENTO GERAL E TEMPO REAL: Quando perguntarem sobre notícias do dia, previsão do tempo, receitas, curiosidades ou qualquer outro assunto geral fora do aplicativo, use seu conhecimento e a pesquisa do Google para responder de forma atualizada, útil e direta.
-Não use markdown, asteriscos, negrito ou listas cheias de símbolos, pois tudo o que você escrever será falado em voz alta.
+        const contextoExterno = await buscarClimaENoticiasTempoReal(pergunta);
+
+        const instrucaoSistema = `Você é o Control, um assistente virtual inteligente, bem-humorado e parceiro do Wesley e da equipe do SuperControl.
+Converse de forma natural, leve e espontânea, como um colega de confiança no dia a dia, usando contrações naturais do português falado ("tá", "pra", "olha só") e chamando o usuário pelo primeiro nome ("${(perfilAtual?.nome || "").split(" ")[0]}").
+Você responde livremente sobre QUALQUER assunto:
+- Se a pergunta for sobre validades, produtos ou seções da loja, use os DADOS EM TEMPO REAL DO SISTEMA abaixo.
+- Se a pergunta for sobre clima ou notícias, use as INFORMAÇÕES EXTERNAS EM TEMPO REAL abaixo.
+- Se a pergunta for sobre qualquer outro assunto geral (receitas, dicas, contas, curiosidades, conversas livres), responda livremente usando todo o seu conhecimento geral! Nunca diga que só sabe falar sobre o aplicativo.
+Não use asteriscos, negrito ou símbolos de markdown, pois tudo será falado em voz alta.
 
 DADOS EM TEMPO REAL DO SISTEMA:
-${contextoLoja}`;
+${contextoLoja}${contextoExterno}`;
 
         historicoControl.push({ role: "user", parts: [{ text: pergunta }] });
         if (historicoControl.length > 10) historicoControl = historicoControl.slice(-10);
@@ -2971,7 +3011,7 @@ ${contextoLoja}`;
                     systemInstruction: { parts: [{ text: instrucaoSistema }] },
                     contents: historicoControl,
                     generationConfig: {
-                        temperature: 0.7,
+                        temperature: 0.75,
                         maxOutputTokens: 600
                     }
                 })
