@@ -2194,7 +2194,720 @@ function cancelarERecomecarColeta() {
         setTimeout(() => document.getElementById("codigoInput").focus(), 100);
     });
 </script>
+<!-- ==================== MÓDULO CHECKLIST / VISTORIA ==================== -->
+<style>
+  #moduloChecklist {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #f4f6f9;
+    z-index: 9999;
+    overflow-y: auto;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    padding: 14px;
+    color: #1e293b;
+  }
+  .ck-card {
+    max-width: 780px;
+    margin: 0 auto 24px auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+  }
+  .ck-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  .ck-topo h2 { margin: 0; font-size: 18px; color: #0f172a; }
+  .ck-badge {
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
+  .ck-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .ck-grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; }
+  .ck-btn {
+    padding: 12px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.15s;
+  }
+  .ck-btn:active, .ck-btn.ativo {
+    background: #16a34a;
+    color: #fff;
+    border-color: #15803d;
+  }
+  .ck-btn-azul { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+  .ck-btn-verde { background: #16a34a; color: #fff; border-color: #15803d; }
+  .ck-btn-laranja { background: #ea580c; color: #fff; border-color: #c2410c; }
+  .ck-btn-cinza { background: #64748b; color: #fff; border-color: #475569; }
+  .ck-btn-vermelho { background: #dc2626; color: #fff; border-color: #b91c1c; }
+  .ck-subbox {
+    background: #fefce8;
+    border: 1px solid #facc15;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 12px 0;
+  }
+  .ck-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px;
+    border: 1.5px solid #94a3b8;
+    border-radius: 8px;
+    font-size: 15px;
+    margin-top: 6px;
+    margin-bottom: 12px;
+  }
+  .ck-barra-export {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .ck-barra-export button {
+    padding: 8px 6px;
+    font-size: 12px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f1f5f9;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ck-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .ck-tabela th, .ck-tabela td {
+    border: 1px solid #cbd5e1;
+    padding: 8px 6px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .ck-tabela th { background: #f1f5f9; font-weight: 700; }
+  .ck-thumb {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #94a3b8;
+    cursor: pointer;
+  }
+  .ck-status-box {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    border: 2px solid #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+  }
+  .ck-aberto-ativo { background: #ffedd5; border-color: #ea580c; color: #ea580c; }
+  .ck-resolvido-ativo { background: #dcfce7; border-color: #16a34a; color: #16a34a; }
 
+  @media print {
+    body * { visibility: hidden; }
+    #areaImpressaoChecklist, #areaImpressaoChecklist * { visibility: visible; }
+    #areaImpressaoChecklist {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      background: #fff;
+    }
+    .no-print { display: none !important; }
+  }
+</style>
+<div id="moduloChecklist">
+  <div id="ckTelaMenu" class="ck-card">
+    <div class="ck-topo">
+      <h2>📋 Checklist</h2>
+      <button class="ck-btn ck-btn-cinza" style="padding:6px 12px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+    </div>
+    <div class="ck-grid-2">
+      <button class="ck-btn ck-btn-azul" style="padding:18px;font-size:16px;" onclick="abrirOpcoesVistoria()">📋 Vistoria</button>
+    </div>
+  </div>
+
+  <div id="ckTelaOpcoesVistoria" class="ck-card" style="display:none;">
+    <div class="ck-topo">
+      <h2>📋 Vistoria da Loja</h2>
+      <button class="ck-btn ck-btn-cinza" style="padding:6px 12px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <button class="ck-btn ck-btn-verde" style="padding:16px;font-size:16px;" onclick="iniciarNovaVistoria()">➕ 1. Fazer Vistoria</button>
+      <button id="btnContinuarVistoria" class="ck-btn ck-btn-laranja" style="padding:16px;font-size:16px;display:none;" onclick="continuarVistoriaPausada()">▶️ 2. Continuar Vistoria</button>
+      <button class="ck-btn ck-btn-azul" style="padding:16px;font-size:16px;" onclick="abrirRelatorioGeral()">📊 3. Relatório: Em Aberto x Resolvido</button>
+    </div>
+  </div>
+
+  <div id="ckEtapa1Vistoriador" class="ck-card" style="display:none;">
+    <div class="ck-topo">
+      <h2>1. Quem está fazendo a vistoria?</h2>
+      <button class="ck-btn ck-btn-cinza" style="padding:6px 12px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+    </div>
+    <div class="ck-grid-2" id="listaCargosVistoria"></div>
+
+    <div class="ck-subbox" style="margin-top:16px;background:#f8fafc;border-color:#cbd5e1;">
+      <label style="font-weight:600;font-size:13px;">⏰ Horário programado para receber notificação quando resolverem:</label>
+      <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+        <select id="ckModoNotif" class="ck-input" style="margin:0;" onchange="toggleHoraNotif()">
+          <option value="imediato">Imediato (assim que resolver)</option>
+          <option value="programado">No horário programado</option>
+        </select>
+        <input type="time" id="ckHoraNotif" class="ck-input" style="margin:0;display:none;max-width:130px;" value="17:00">
+      </div>
+    </div>
+  </div>
+
+  <div id="ckEtapa2Setor" class="ck-card" style="display:none;">
+    <div class="ck-topo">
+      <h2>2. Escolher Setor</h2>
+      <button class="ck-btn ck-btn-cinza" style="padding:6px 12px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+    </div>
+    <div id="badgeVistoriador" class="ck-badge"></div>
+    <div class="ck-grid-2" id="listaSetoresVistoria"></div>
+  </div>
+
+  <div id="ckEtapa3Apontamento" class="ck-card" style="display:none;">
+    <div class="ck-topo">
+      <h2>3. O que precisa arrumar?</h2>
+      <button class="ck-btn ck-btn-cinza" style="padding:6px 12px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+    </div>
+    <div id="badgeSetor" class="ck-badge"></div>
+
+    <div class="ck-grid-2" style="margin-bottom:12px;">
+      <button id="btnAtalhoLimpeza" class="ck-btn" onclick="selecionarCategoria('Limpeza')">🧹 Limpeza</button>
+      <button id="btnAtalhoValidade" class="ck-btn" onclick="selecionarCategoria('Data de Validade')">📅 Data de Validade</button>
+    </div>
+
+    <div id="boxLocaisLimpeza" style="display:none;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#475569;">ESCOLHA O LOCAL (A–Z):</div>
+      <div class="ck-grid-3" id="gridBotoesLocais"></div>
+    </div>
+
+    <div id="boxSubPergunta" class="ck-subbox" style="display:none;">
+      <div id="tituloSubPergunta" style="font-weight:700;font-size:13px;margin-bottom:8px;"></div>
+      <div class="ck-grid-2" id="botoesSubPergunta"></div>
+    </div>
+
+    <div id="boxOpcoesValidade" style="display:none;margin-bottom:12px;">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:#475569;">SITUAÇÃO DA VALIDADE:</div>
+      <div class="ck-grid-3">
+        <button class="ck-btn" onclick="selecionarValidade('Vencido')">⚠️ Vencido</button>
+        <button class="ck-btn" onclick="selecionarValidade('Sem etiqueta')">🏷️ Sem etiqueta</button>
+        <button class="ck-btn" onclick="selecionarValidade('Ilegível ou rasurado')">🔍 Ilegível ou rasurado</button>
+      </div>
+    </div>
+
+    <label style="font-weight:700;font-size:13px;">Item selecionado (ou digite livremente):</label>
+    <input type="text" id="ckTextoItem" class="ck-input" placeholder="Ex: Limpeza - Balança (Atendimento)">
+
+    <label style="font-weight:700;font-size:13px;">Observação (Opcional):</label>
+    <input type="text" id="ckObsItem" class="ck-input" placeholder="Ex: Detalhe do local ou nome do produto (opcional)">
+
+    <div style="display:flex;gap:10px;justify-content:space-between;margin-top:10px;">
+      <button class="ck-btn ck-btn-vermelho" onclick="fecharModuloChecklist()">✕ Cancelar (Início)</button>
+      <button class="ck-btn ck-btn-verde" style="flex:1;" onclick="irParaRevisao()">Continuar ➔</button>
+    </div>
+  </div>
+
+  <div id="ckEtapa4Revisao" class="ck-card" style="display:none;">
+    <div class="ck-topo">
+      <h2>4. Revisão e Foto (Opcional)</h2>
+      <button class="ck-btn ck-btn-cinza" style="padding:6px 12px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+    </div>
+
+    <div id="resumoRevisaoBox" style="background:#f1f5f9;padding:12px;border-radius:8px;margin-bottom:14px;font-size:14px;"></div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px;">📷 Deseja tirar foto do problema? (Opcional)</div>
+      <input type="file" id="inputFotoProblema" accept="image/*" capture="environment" style="display:none;" onchange="processarFotoProblema(event)">
+      <div class="ck-grid-2">
+        <button class="ck-btn ck-btn-azul" onclick="document.getElementById('inputFotoProblema').click()">📸 SIM (Tirar Foto)</button>
+        <button class="ck-btn" onclick="removerFotoProblema()">⏭️ NÃO (Sem Foto)</button>
+      </div>
+      <div id="previewFotoProblema" style="margin-top:10px;text-align:center;"></div>
+    </div>
+
+    <div class="ck-grid-2" style="margin-bottom:14px;">
+      <button class="ck-btn" onclick="mostrarTelaChecklist('ckEtapa3Apontamento')">✏️ Editar Texto/Local</button>
+      <button class="ck-btn ck-btn-vermelho" onclick="fecharModuloChecklist()">🏠 Voltar ao Início</button>
+    </div>
+
+    <div style="border-top:2px solid #e2e8f0;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+      <button class="ck-btn ck-btn-azul" onclick="salvarItemEContinuar('outro')">➕ Salvar e Lançar Outro Item</button>
+      <button class="ck-btn ck-btn-laranja" onclick="salvarItemEContinuar('pausar')">⏸️ Salvar e Continuar Vistoria Depois</button>
+      <button class="ck-btn ck-btn-verde" onclick="salvarItemEContinuar('finalizar')">✅ Salvar e Finalizar Vistoria</button>
+    </div>
+  </div>
+
+  <div id="ckEtapa5Relatorio" class="ck-card" style="display:none;">
+    <div class="ck-topo no-print">
+      <h2>📊 Relatório de Vistoria</h2>
+      <div style="display:flex;gap:6px;">
+        <button class="ck-btn ck-btn-azul" style="padding:6px 10px;" onclick="abrirOpcoesVistoria()">+ Nova</button>
+        <button class="ck-btn ck-btn-cinza" style="padding:6px 10px;" onclick="fecharModuloChecklist()">🏠 Início</button>
+      </div>
+    </div>
+
+    <div class="ck-barra-export no-print">
+      <button onclick="visualizarImpressaoChecklist()">👁️ Visualizar</button>
+      <button onclick="window.print()">🖨️ Imprimir</button>
+      <button onclick="exportarChecklistPDF()">📄 Salvar PDF</button>
+      <button onclick="exportarChecklistWord()">📝 Salvar Word</button>
+      <button onclick="exportarChecklistExcel()">📊 Salvar Excel</button>
+      <button onclick="compartilharChecklistWhatsApp()">📲 Compartilhar</button>
+    </div>
+
+    <div class="no-print" style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+      <button class="ck-btn" style="padding:6px 10px;font-size:12px;" onclick="renderizarRelatorioChecklist('TODOS')">Todos</button>
+      <button class="ck-btn" style="padding:6px 10px;font-size:12px;" onclick="renderizarRelatorioChecklist('ABERTO')">🟧 Em Aberto</button>
+      <button class="ck-btn" style="padding:6px 10px;font-size:12px;" onclick="renderizarRelatorioChecklist('RESOLVIDO')">✅ Resolvidos</button>
+    </div>
+
+    <div id="areaImpressaoChecklist">
+      <h3 style="margin:0 0 8px 0;font-size:15px;">Resumo por Setor (Em Aberto x Resolvido)</h3>
+      <table class="ck-tabela" id="tabelaResumoSetores">
+        <thead>
+          <tr>
+            <th>Setor</th>
+            <th>🟧 Em Aberto</th>
+            <th>✅ Resolvido</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <h3 style="margin:16px 0 8px 0;font-size:15px;">Detalhamento das Vistorias</h3>
+      <div style="overflow-x:auto;">
+        <table class="ck-tabela" id="tabelaDetalheVistorias">
+          <thead>
+            <tr>
+              <th>Setor / Apontamento</th>
+              <th>Foto 1</th>
+              <th>Aberto</th>
+              <th>Resolvido</th>
+              <th>Foto 2</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <input type="file" id="inputFotoSolucao" accept="image/*" capture="environment" style="display:none;" onchange="processarFotoSolucao(event)">
+  </div>
+</div>
+<script type="module">
+// ==================== LÓGICA CHECKLIST / VISTORIA (MODULE) ====================
+const CK_CARGOS = ["Colaborador", "Encarregado", "Gerente", "Gestor", "Nutricionista", "Subencarregado"];
+const CK_SETORES = ["Hortifruti", "Açougue", "Padaria", "Frios", "Mercearia", "Caixa", "Depósito", "Câmara Fria"];
+
+const CK_LOCAIS = [
+  { nome: "Armário", pergunta: "Onde?", opcoes: ["Dentro", "Fora"] },
+  { nome: "Atendimento" },
+  { nome: "Balança", pergunta: "Qual balança?", opcoes: ["Atendimento", "Depósito"] },
+  { nome: "Balcão", pergunta: "Onde?", opcoes: ["Dentro", "Fora"] },
+  { nome: "Bebedouro", pergunta: "Onde?", opcoes: ["Dentro", "Fora"] },
+  { nome: "Caixa plástica", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Câmara fria", pergunta: "Onde?", opcoes: ["Dentro", "Fora"] },
+  { nome: "Depósito de matéria-prima" },
+  { nome: "Equipamento ou EPI", pergunta: "Qual tipo?", opcoes: ["Equipamento", "EPI"] },
+  { nome: "Freezer", pergunta: "Onde?", opcoes: ["Dentro", "Fora"] },
+  { nome: "Geladeira", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Lixeira", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Mesa", pergunta: "Qual mesa?", opcoes: ["Área de venda", "Depósito"] },
+  { nome: "Organização", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Parede", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Pia", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Porta", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] },
+  { nome: "Sala de produção", pergunta: "O que fazer?", opcoes: ["Limpeza", "Organização"] },
+  { nome: "Teto", pergunta: "Onde?", opcoes: ["Área de venda", "Produção"] }
+];
+
+let ckSessaoAtual = JSON.parse(localStorage.getItem("ck_sessao_pausada") || "null");
+let ckRegistros = JSON.parse(localStorage.getItem("ck_registros_vistoria") || "[]");
+let ckItemEmEdicao = { vistoriador: "", setor: "", fotoProblema: "", modoNotif: "imediato", horaNotif: "17:00" };
+let ckIdParaFotoSolucao = null;
+
+window.mostrarTelaChecklist = function(idTela) {
+  ["ckTelaMenu", "ckTelaOpcoesVistoria", "ckEtapa1Vistoriador", "ckEtapa2Setor", "ckEtapa3Apontamento", "ckEtapa4Revisao", "ckEtapa5Relatorio"]
+    .forEach(id => document.getElementById(id).style.display = (id === idTela ? "block" : "none"));
+};
+
+window.abrirMenuChecklist = function() {
+  document.getElementById("moduloChecklist").style.display = "block";
+  window.mostrarTelaChecklist("ckTelaMenu");
+};
+
+window.fecharModuloChecklist = function() {
+  document.getElementById("moduloChecklist").style.display = "none";
+  const menu = document.getElementById("telaMenuPrincipal");
+  if (menu) menu.classList.remove("hidden");
+};
+
+window.abrirOpcoesVistoria = function() {
+  document.getElementById("moduloChecklist").style.display = "block";
+  const btnCont = document.getElementById("btnContinuarVistoria");
+  if (ckSessaoAtual && ckSessaoAtual.vistoriador) {
+    btnCont.style.display = "block";
+    btnCont.innerText = `▶️ 2. Continuar Vistoria (${ckSessaoAtual.vistoriador})`;
+  } else {
+    btnCont.style.display = "none";
+  }
+  window.mostrarTelaChecklist("ckTelaOpcoesVistoria");
+};
+
+window.toggleHoraNotif = function() {
+  const modo = document.getElementById("ckModoNotif").value;
+  document.getElementById("ckHoraNotif").style.display = (modo === "programado" ? "block" : "none");
+};
+
+window.iniciarNovaVistoria = function() {
+  ckSessaoAtual = null;
+  localStorage.removeItem("ck_sessao_pausada");
+  const grid = document.getElementById("listaCargosVistoria");
+  grid.innerHTML = CK_CARGOS.map(c => `<button class="ck-btn" onclick="selecionarVistoriador('${c}')">👤 ${c}</button>`).join("");
+  window.mostrarTelaChecklist("ckEtapa1Vistoriador");
+};
+
+window.continuarVistoriaPausada = function() {
+  if (!ckSessaoAtual) return window.iniciarNovaVistoria();
+  ckItemEmEdicao.vistoriador = ckSessaoAtual.vistoriador;
+  ckItemEmEdicao.modoNotif = ckSessaoAtual.modoNotif || "imediato";
+  ckItemEmEdicao.horaNotif = ckSessaoAtual.horaNotif || "17:00";
+  window.abrirEscolhaSetor();
+};
+
+window.selecionarVistoriador = function(cargo) {
+  ckItemEmEdicao.vistoriador = cargo;
+  ckItemEmEdicao.modoNotif = document.getElementById("ckModoNotif").value;
+  ckItemEmEdicao.horaNotif = document.getElementById("ckHoraNotif").value;
+  ckSessaoAtual = { vistoriador: cargo, modoNotif: ckItemEmEdicao.modoNotif, horaNotif: ckItemEmEdicao.horaNotif };
+  window.abrirEscolhaSetor();
+};
+
+window.abrirEscolhaSetor = function() {
+  document.getElementById("badgeVistoriador").innerText = `Vistoriador: ${ckItemEmEdicao.vistoriador}`;
+  const grid = document.getElementById("listaSetoresVistoria");
+  grid.innerHTML = CK_SETORES.map(s => `<button class="ck-btn" onclick="selecionarSetor('${s}')">🏪 ${s}</button>`).join("");
+  window.mostrarTelaChecklist("ckEtapa2Setor");
+};
+
+window.selecionarSetor = function(setor) {
+  ckItemEmEdicao.setor = setor;
+  ckItemEmEdicao.fotoProblema = "";
+  document.getElementById("badgeSetor").innerText = `Vistoriador: ${ckItemEmEdicao.vistoriador} • Setor: ${setor}`;
+  document.getElementById("ckTextoItem").value = "";
+  document.getElementById("ckObsItem").value = "";
+  document.getElementById("boxLocaisLimpeza").style.display = "none";
+  document.getElementById("boxSubPergunta").style.display = "none";
+  document.getElementById("boxOpcoesValidade").style.display = "none";
+  document.getElementById("btnAtalhoLimpeza").classList.remove("ativo");
+  document.getElementById("btnAtalhoValidade").classList.remove("ativo");
+  window.mostrarTelaChecklist("ckEtapa3Apontamento");
+};
+
+window.selecionarCategoria = function(cat) {
+  document.getElementById("boxSubPergunta").style.display = "none";
+  if (cat === "Limpeza") {
+    document.getElementById("btnAtalhoLimpeza").classList.add("ativo");
+    document.getElementById("btnAtalhoValidade").classList.remove("ativo");
+    document.getElementById("boxOpcoesValidade").style.display = "none";
+    document.getElementById("boxLocaisLimpeza").style.display = "block";
+    document.getElementById("gridBotoesLocais").innerHTML = CK_LOCAIS.map((item, idx) =>
+      `<button class="ck-btn" style="font-size:13px;padding:10px 6px;" onclick="selecionarLocalLimpeza(${idx})">${item.nome}</button>`
+    ).join("");
+  } else {
+    document.getElementById("btnAtalhoValidade").classList.add("ativo");
+    document.getElementById("btnAtalhoLimpeza").classList.remove("ativo");
+    document.getElementById("boxLocaisLimpeza").style.display = "none";
+    document.getElementById("boxOpcoesValidade").style.display = "block";
+  }
+};
+
+window.selecionarLocalLimpeza = function(idx) {
+  const item = CK_LOCAIS[idx];
+  const subBox = document.getElementById("boxSubPergunta");
+  if (item.pergunta) {
+    subBox.style.display = "block";
+    document.getElementById("tituloSubPergunta").innerText = `${item.nome} — ${item.pergunta}`;
+    document.getElementById("botoesSubPergunta").innerHTML = item.opcoes.map(op =>
+      `<button class="ck-btn" onclick="definirTextoComSub('${item.nome}', '${op}')">${op}</button>`
+    ).join("");
+    document.getElementById("ckTextoItem").value = `Limpeza - ${item.nome}`;
+  } else {
+    subBox.style.display = "none";
+    document.getElementById("ckTextoItem").value = `Limpeza - ${item.nome}`;
+  }
+};
+
+window.definirTextoComSub = function(local, opcao) {
+  if (local === "Sala de produção") {
+    document.getElementById("ckTextoItem").value = `${local} - ${opcao}`;
+  } else if (local === "Equipamento ou EPI") {
+    document.getElementById("ckTextoItem").value = `Limpeza - ${opcao}`;
+  } else {
+    document.getElementById("ckTextoItem").value = `Limpeza - ${local} (${opcao})`;
+  }
+  document.getElementById("boxSubPergunta").style.display = "none";
+};
+
+window.selecionarValidade = function(status) {
+  document.getElementById("ckTextoItem").value = `Data de validade - ${status}`;
+};
+
+window.irParaRevisao = function() {
+  const texto = document.getElementById("ckTextoItem").value.trim();
+  if (!texto) {
+    alert("Digite ou selecione o que precisa ser arrumado antes de continuar.");
+    return;
+  }
+  const obs = document.getElementById("ckObsItem").value.trim();
+  ckItemEmEdicao.descricao = texto;
+  ckItemEmEdicao.observacao = obs;
+  document.getElementById("previewFotoProblema").innerHTML = "";
+  document.getElementById("resumoRevisaoBox").innerHTML = `
+    <strong>Vistoriador:</strong> ${ckItemEmEdicao.vistoriador}<br>
+    <strong>Setor:</strong> ${ckItemEmEdicao.setor}<br>
+    <strong>O que arrumar:</strong> ${texto}
+    ${obs ? `<br><strong>Obs:</strong> ${obs}` : ""}
+  `;
+  window.mostrarTelaChecklist("ckEtapa4Revisao");
+};
+
+function comprimirImagemBase64(file, callback) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const maxW = 600;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL("image/jpeg", 0.65));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+window.processarFotoProblema = function(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  comprimirImagemBase64(file, base64 => {
+    ckItemEmEdicao.fotoProblema = base64;
+    document.getElementById("previewFotoProblema").innerHTML = `<img src="${base64}" style="max-height:140px;border-radius:8px;border:1px solid #94a3b8;">`;
+  });
+};
+
+window.removerFotoProblema = function() {
+  ckItemEmEdicao.fotoProblema = "";
+  document.getElementById("previewFotoProblema").innerHTML = `<span style="font-size:12px;color:#64748b;">Sem foto anexada</span>`;
+};
+
+window.salvarItemEContinuar = function(acao) {
+  const novoRegistro = {
+    id: Date.now(),
+    dataHora: new Date().toLocaleString("pt-BR"),
+    vistoriador: ckItemEmEdicao.vistoriador,
+    setor: ckItemEmEdicao.setor,
+    descricao: ckItemEmEdicao.descricao,
+    observacao: ckItemEmEdicao.observacao,
+    fotoProblema: ckItemEmEdicao.fotoProblema || "",
+    status: "ABERTO",
+    fotoSolucao: "",
+    modoNotif: ckItemEmEdicao.modoNotif,
+    horaNotif: ckItemEmEdicao.horaNotif
+  };
+
+  ckRegistros.unshift(novoRegistro);
+  localStorage.setItem("ck_registros_vistoria", JSON.stringify(ckRegistros));
+
+  if (acao === "outro") {
+    localStorage.setItem("ck_sessao_pausada", JSON.stringify(ckSessaoAtual));
+    window.abrirEscolhaSetor();
+  } else if (acao === "pausar") {
+    localStorage.setItem("ck_sessao_pausada", JSON.stringify(ckSessaoAtual));
+    alert("⏸️ Vistoria salva! Quando voltar em Checklist > Vistoria, clique em '2. Continuar Vistoria'.");
+    window.fecharModuloChecklist();
+  } else {
+    ckSessaoAtual = null;
+    localStorage.removeItem("ck_sessao_pausada");
+    window.abrirRelatorioGeral();
+  }
+};
+
+window.abrirRelatorioGeral = function() {
+  document.getElementById("moduloChecklist").style.display = "block";
+  window.renderizarRelatorioChecklist("TODOS");
+  window.mostrarTelaChecklist("ckEtapa5Relatorio");
+};
+
+window.renderizarRelatorioChecklist = function(filtro) {
+  const resumo = {};
+  ckRegistros.forEach(r => {
+    if (!resumo[r.setor]) resumo[r.setor] = { aberto: 0, resolvido: 0 };
+    if (r.status === "ABERTO") resumo[r.setor].aberto++;
+    else resumo[r.setor].resolvido++;
+  });
+
+  const tbodyResumo = document.querySelector("#tabelaResumoSetores tbody");
+  const setoresKeys = Object.keys(resumo);
+  tbodyResumo.innerHTML = setoresKeys.length
+    ? setoresKeys.map(s => `
+        <tr>
+          <td><strong>${s}</strong></td>
+          <td style="color:#ea580c;font-weight:bold;">${resumo[s].aberto}</td>
+          <td style="color:#16a34a;font-weight:bold;">${resumo[s].resolvido}</td>
+          <td>${resumo[s].aberto + resumo[s].resolvido}</td>
+        </tr>`).join("")
+    : `<tr><td colspan="4" style="text-align:center;color:#64748b;">Nenhuma vistoria lançada ainda.</td></tr>`;
+
+  const filtrados = ckRegistros.filter(r => filtro === "TODOS" || r.status === filtro);
+  const tbodyDet = document.querySelector("#tabelaDetalheVistorias tbody");
+  tbodyDet.innerHTML = filtrados.map(r => `
+    <tr>
+      <td>
+        <strong>${r.setor}</strong> • <span style="font-size:11px;color:#475569;">${r.vistoriador} (${r.dataHora})</span><br>
+        ${r.descricao}
+        ${r.observacao ? `<br><em style="font-size:12px;color:#475569;">Obs: ${r.observacao}</em>` : ""}
+      </td>
+      <td style="text-align:center;">
+        ${r.fotoProblema ? `<img src="${r.fotoProblema}" class="ck-thumb" onclick="window.open('${r.fotoProblema}')">` : "—"}
+      </td>
+      <td style="text-align:center;">
+        <div class="ck-status-box ${r.status === 'ABERTO' ? 'ck-aberto-ativo' : ''}" onclick="alterarStatusVistoria(${r.id}, 'ABERTO')">
+          ${r.status === 'ABERTO' ? '!' : ''}
+        </div>
+      </td>
+      <td style="text-align:center;">
+        <div class="ck-status-box ${r.status === 'RESOLVIDO' ? 'ck-resolvido-ativo' : ''}" onclick="alterarStatusVistoria(${r.id}, 'RESOLVIDO')">
+          ${r.status === 'RESOLVIDO' ? '✓' : ''}
+        </div>
+      </td>
+      <td style="text-align:center;">
+        ${r.fotoSolucao
+          ? `<img src="${r.fotoSolucao}" class="ck-thumb" onclick="window.open('${r.fotoSolucao}')">`
+          : (r.status === 'RESOLVIDO'
+              ? `<button class="ck-btn ck-btn-verde" style="padding:4px 6px;font-size:11px;" onclick="pedirFotoSolucao(${r.id})">📸 Foto</button>`
+              : "—")}
+      </td>
+    </tr>
+  `).join("");
+};
+
+window.alterarStatusVistoria = function(id, novoStatus) {
+  const idx = ckRegistros.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  ckRegistros[idx].status = novoStatus;
+  localStorage.setItem("ck_registros_vistoria", JSON.stringify(ckRegistros));
+  window.renderizarRelatorioChecklist("TODOS");
+
+  if (novoStatus === "RESOLVIDO") {
+    dispararNotificacaoResolucao(ckRegistros[idx]);
+    if (confirm("✅ Item marcado como RESOLVIDO!\nDeseja tirar uma foto do que foi arrumado agora?")) {
+      window.pedirFotoSolucao(id);
+    }
+  }
+};
+
+window.pedirFotoSolucao = function(id) {
+  ckIdParaFotoSolucao = id;
+  document.getElementById("inputFotoSolucao").click();
+};
+
+window.processarFotoSolucao = function(event) {
+  const file = event.target.files[0];
+  if (!file || !ckIdParaFotoSolucao) return;
+  comprimirImagemBase64(file, base64 => {
+    const idx = ckRegistros.findIndex(r => r.id === ckIdParaFotoSolucao);
+    if (idx !== -1) {
+      ckRegistros[idx].fotoSolucao = base64;
+      localStorage.setItem("ck_registros_vistoria", JSON.stringify(ckRegistros));
+      window.renderizarRelatorioChecklist("TODOS");
+    }
+    ckIdParaFotoSolucao = null;
+  });
+};
+
+function dispararNotificacaoResolucao(item) {
+  const msg = `✅ [${item.setor}] "${item.descricao}" foi marcado como RESOLVIDO! (Vistoriador: ${item.vistoriador})`;
+  if ("Notification" in window) {
+    if (Notification.permission === "granted") {
+      new Notification("Vistoria Resolvida!", { body: msg });
+    } else if (Notification.permission !== "denied") {
+      Notification.requestPermission().then(p => {
+        if (p === "granted") new Notification("Vistoria Resolvida!", { body: msg });
+      });
+    }
+  }
+}
+
+window.visualizarImpressaoChecklist = () => window.print();
+window.exportarChecklistPDF = () => { alert("Na janela de impressão que vai abrir, selecione 'Salvar como PDF'."); window.print(); };
+
+window.exportarChecklistWord = function() {
+  const conteudo = document.getElementById("areaImpressaoChecklist").innerHTML;
+  const blob = new Blob(['\ufeff', `<html><head><meta charset='utf-8'></head><body>${conteudo}</body></html>`], { type: 'application/msword' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Relatorio_Vistoria_${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}.doc`;
+  link.click();
+};
+
+window.exportarChecklistExcel = function() {
+  let csv = "Data/Hora;Vistoriador;Setor;O que arrumar;Observacao;Status\n";
+  ckRegistros.forEach(r => {
+    csv += `"${r.dataHora}";"${r.vistoriador}";"${r.setor}";"${r.descricao}";"${r.observacao || ''}";"${r.status}"\n`;
+  });
+  const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Relatorio_Vistoria_${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}.csv`;
+  link.click();
+};
+
+window.compartilharChecklistWhatsApp = function() {
+  if (!ckRegistros.length) return alert("Não há itens no relatório para compartilhar.");
+  let texto = "*📋 RELATÓRIO DE VISTORIA DA LOJA*\n\n";
+  ckRegistros.forEach(r => {
+    const icone = r.status === "RESOLVIDO" ? "✅" : "🟧";
+    texto += `${icone} *${r.setor}* (${r.vistoriador})\n• ${r.descricao}${r.observacao ? ` (${r.observacao})` : ""} — *${r.status}*\n\n`;
+  });
+  if (navigator.share) {
+    navigator.share({ title: "Relatório de Vistoria", text: texto }).catch(() => {});
+  } else {
+    window.open(`https://wa.me${encodeURIComponent(texto)}`, "_blank");
+  }
+};
+</script>
 <script type="module">
     const host = "www." + "gstatic.com";
     const pasta = "/firebasejs/11.6.1/";
@@ -2296,6 +3009,10 @@ window.excluirValidadeNuvem = async function (docId) {
             document.getElementById("appConteudo").classList.remove("hidden");
             return;
         }
+        if (modId === "checklist") {
+    window.abrirMenuChecklist();
+    return;
+  }
         const mod = MODULOS_SC.find(m => m.id === modId);
         document.getElementById("tituloModuloExtra").innerText = mod ? mod.titulo.replace(/<br>/g, " ") : "Módulo";
         document.getElementById("descModuloExtra").innerText = `Módulo ativo na ${LOJAS_EMPRESA[perfilAtual.lojaId] || perfilAtual.lojaId}. Pronto para programar as telas internas.`;
