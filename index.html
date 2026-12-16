@@ -5043,7 +5043,8 @@ ${contextoLoja}${contextoExterno}`;
         if (historicoControl.length > 10) historicoControl = historicoControl.slice(-10);
 
           try {
-    const modelos = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
+    const modelos = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+
 
     let respostaTexto = null;
     let ultimoErro = null;
@@ -5068,13 +5069,23 @@ ${contextoLoja}${contextoExterno}`;
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal: controller.signal,
-            body: JSON.stringify({
+                        body: JSON.stringify({
               systemInstruction: {
                 parts: [{ text: instrucaoSistema }]
               },
               contents: historicoControl,
-              generationConfig: {
-                maxOutputTokens: 4096
+              tools: [
+                { googleSearch: {} }
+              ],
+              safetySettings: [
+                { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
+                { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
+                { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
+                { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_ONLY_HIGH" }
+              ],
+                            generationConfig: {
+                maxOutputTokens: 4096,
+                temperature: 0.7
               }
             })
           });
