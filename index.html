@@ -5043,8 +5043,7 @@ ${contextoLoja}${contextoExterno}`;
         if (historicoControl.length > 10) historicoControl = historicoControl.slice(-10);
 
           try {
-    const modelos = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
-
+    const modelos = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
 
     let respostaTexto = null;
     let ultimoErro = null;
@@ -5074,10 +5073,7 @@ ${contextoLoja}${contextoExterno}`;
                 parts: [{ text: instrucaoSistema }]
               },
               contents: historicoControl,
-              tools: [
-                { googleSearch: {} }
-              ],
-              safetySettings: [
+             safetySettings: [
                 { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_ONLY_HIGH" },
                 { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_ONLY_HIGH" },
                 { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_ONLY_HIGH" },
