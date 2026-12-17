@@ -11,6 +11,13 @@
     <meta name="theme-color" content="#0F2A4A">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%230F2A4A'/%3E%3Ccircle cx='96' cy='76' r='34' fill='none' stroke='%23D97706' stroke-width='10'/%3E%3Cpath d='M82 76l10 10 20-22' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ctext x='96' y='152' text-anchor='middle' fill='%23FFFFFF' font-family='Arial,sans-serif' font-weight='bold' font-size='21'%3ESuperControl%3C/text%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%230F2A4A'/%3E%3Ccircle cx='96' cy='76' r='34' fill='none' stroke='%23D97706' stroke-width='10'/%3E%3Cpath d='M82 76l10 10 20-22' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ctext x='96' y='152' text-anchor='middle' fill='%23FFFFFF' font-family='Arial,sans-serif' font-weight='bold' font-size='21'%3ESuperControl%3C/text%3E%3C/svg%3E">
+<script>
+  (function() {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare" + ".com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    document.head.appendChild(s);
+  })();
+</script>
 
     <style>
         body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background: #f4f6f9; color: #333; }
@@ -3637,19 +3644,64 @@ window.exportarChecklistExcel = function() {
   link.click();
 };
 
-window.compartilharChecklistWhatsApp = function() {
+window.compartilharChecklistWhatsApp = async function () {
   if (!ckRegistros.length) return alert("Não há itens no relatório para compartilhar.");
-  let texto = "*📋 RELATÓRIO DE VISTORIA DA LOJA*\n\n";
-  ckRegistros.forEach(r => {
-    const icone = r.status === "RESOLVIDO" ? "✅" : "🟧";
-    texto += `${icone} *${r.setor}* (${r.vistoriador})\n• ${r.descricao}${r.observacao ? ` (${r.observacao})` : ""} — *${r.status}*\n\n`;
-  });
-  if (navigator.share) {
-    navigator.share({ title: "Relatório de Vistoria", text: texto }).catch(() => {});
-  } else {
-    window.open(`https://wa.me${encodeURIComponent(texto)}`, "_blank");
+
+  const areaRelatorio = document.getElementById("areaImpressaoChecklist");
+  const telefoneDigitado = document.getElementById("ckTelefoneNotifVistoria")?.value.replace(/\D/g, "") || "";
+
+  if (typeof html2canvas !== "undefined" && areaRelatorio) {
+    try {
+      const displayAnterior = areaRelatorio.style.display;
+      if (displayAnterior === "none") areaRelatorio.style.display = "block";
+
+      const canvas = await html2canvas(areaRelatorio, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff"
+      });
+
+      areaRelatorio.style.display = displayAnterior;
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      const nomeArquivo = `Relatorio_Vistoria_${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}.jpg`;
+      const arquivoJPEG = new File([blob], nomeArquivo, { type: "image/jpeg" });
+
+      if (navigator.canShare && navigator.canShare({ files: [arquivoJPEG] })) {
+        await navigator.share({
+          files: [arquivoJPEG],
+          title: "Relatório de Vistoria",
+          text: "Segue o relatório de vistoria da loja em JPEG."
+        });
+        return;
+      }
+
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = nomeArquivo;
+      link.click();
+      alert("Relatório salvo em JPEG! Anexe a imagem baixada na conversa do WhatsApp.");
+    } catch (erro) {
+      if (erro.name === "AbortError") return;
+      console.warn("Falha ao gerar JPEG, enviando em texto:", erro);
+    }
   }
+
+  let texto = "📋 *RELATÓRIO DE VISTORIA DA LOJA*\n\n";
+  ckRegistros.forEach(r => {
+    const icone = r.status === "RESOLVIDO" ? "✅" : "⚠️";
+    texto += `${icone} *${r.setor}* (${r.vistoriador})\n• ${r.descricao}${r.observacao ? ` (${r.observacao})` : ""}\n\n`;
+  });
+
+  const waBase = "https://wa" + ".me/";
+  const numeroComDDI = telefoneDigitado ? (telefoneDigitado.startsWith("55") ? telefoneDigitado : "55" + telefoneDigitado) : "";
+  const urlWhats = numeroComDDI
+    ? `${waBase}${numeroComDDI}?text=${encodeURIComponent(texto)}`
+    : `${waBase}?text=${encodeURIComponent(texto)}`;
+
+  window.open(urlWhats, "_blank");
 };
+
 </script>
 <script type="module">
     const host = "www." + "gstatic.com";
