@@ -4321,6 +4321,12 @@ function renderizarListaRetorno() {
                         ✅ Resolvido por ${it.resolvidoPor || "Encarregado"} em ${it.resolvidoEm || ""}
                     </div>
                 `}
+                        ${perfilAtual?.papel === "admin" ? `
+          <button type="button" onclick="apagarPendenciaAdmin('${reg.vistoriaId}', '${it.id}')" style="width:100%; margin-top:8px; padding:10px; border-radius:8px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-weight:700; cursor:pointer;">
+            🗑️ Apagar Lançamento (Admin)
+          </button>
+        ` : ""}
+
             </div>
         `;
     }).join("");
@@ -4390,6 +4396,37 @@ function concluirTarefaComFoto(vistoriaId, itemId, fotoDepois) {
     alert("✅ Tarefa finalizada com foto e marcada como Já Resolvido!");
     renderizarListaRetorno();
 }
+window.apagarPendenciaAdmin = function (vistoriaId, itemId) {
+  // Trava de segurança: só administrador pode apagar
+  if (perfilAtual?.papel !== "admin") {
+    alert("Acesso negado: apenas o Administrador pode apagar lançamentos.");
+    return;
+  }
+
+  if (!confirm("Tem certeza que deseja APAGAR este lançamento errado? Essa ação não pode ser desfeita.")) {
+    return;
+  }
+
+  // 1. Remove do histórico (vale para Vistoria e Inspeção Loja)
+  const historico = JSON.parse(localStorage.getItem(CHAVE_HISTORICO_VISTORIAS) || "[]");
+  historico.forEach(vis => {
+    if (String(vis.id) === String(vistoriaId) && Array.isArray(vis.itens)) {
+      vis.itens = vis.itens.filter(it => String(it.id) !== String(itemId));
+    }
+  });
+  const historicoLimpo = historico.filter(vis => Array.isArray(vis.itens) && vis.itens.length > 0);
+  localStorage.setItem(CHAVE_HISTORICO_VISTORIAS, JSON.stringify(historicoLimpo));
+
+  // 2. Se ainda estiver na sessão aberta, remove de lá também
+  const aberta = JSON.parse(localStorage.getItem(CHAVE_VISTORIA_ABERTA) || "null");
+  if (aberta && String(aberta.id) === String(vistoriaId) && Array.isArray(aberta.itens)) {
+    aberta.itens = aberta.itens.filter(it => String(it.id) !== String(itemId));
+    localStorage.setItem(CHAVE_VISTORIA_ABERTA, JSON.stringify(aberta));
+  }
+
+  // 3. Atualiza a lista na tela na hora
+  renderizarListaRetorno();
+};
 
 
     window.trocarLojaAtiva = function (novaLojaId) {
