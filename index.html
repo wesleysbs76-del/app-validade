@@ -925,6 +925,8 @@
 
                         <label for="horarioNotificacao">Horário diário da notificação</label>
                         <input type="time" id="horarioNotificacao" value="08:00" onchange="aoMudarHorarioNotificacao(this.value)">
+    <label for="telefoneNotificacaoValidade" style="margin-top: 10px; display: block;">📱 Telefone / WhatsApp para enviar relatório (opcional)</label>
+    <input type="tel" id="telefoneNotificacaoValidade" placeholder="(62) 99999-9999" style="width: 100%; box-sizing: border-box; margin-bottom: 10px;">
 
                         <button type="button" class="secondary" onclick="salvarConfigNotificacao()">Salvar notificação</button>
                     </div>
@@ -933,6 +935,8 @@
                     <div id="acoesNotificacaoSalva" class="grid-2 hidden" style="margin-bottom: 10px;">
                         <button type="button" class="ghost" onclick="editarConfigNotificacao()">Editar notificação</button>
                         <button type="button" id="btnEnviarNotifAgora" class="secondary" onclick="notificarVencimentos(true)">Enviar agora</button>
+                        <button type="button" class="secondary" style="grid-column: 1 / -1; background: #16a34a; color: #fff; border: none;" onclick="compartilharValidadeWhatsApp()">📲 Enviar Relatório de Vencidos / Próximos no WhatsApp</button>
+
                          </div>
                 </div>
             </div>
@@ -3694,6 +3698,82 @@ window.compartilharChecklistWhatsApp = async function () {
   ckRegistros.forEach(r => {
     const icone = r.status === "RESOLVIDO" ? "✅" : "⚠️";
     texto += `${icone} *${r.setor}* (${r.vistoriador})\n• ${r.descricao}${r.observacao ? ` (${r.observacao})` : ""}\n\n`;
+  });
+
+  const waBase = "https://wa" + ".me/";
+  const numeroComDDI = telefoneDigitado ? (telefoneDigitado.startsWith("55") ? telefoneDigitado : "55" + telefoneDigitado) : "";
+  const urlWhats = numeroComDDI
+    ? `${waBase}${numeroComDDI}?text=${encodeURIComponent(texto)}`
+    : `${waBase}?text=${encodeURIComponent(texto)}`;
+
+  window.open(urlWhats, "_blank");
+};
+document.getElementById("telefoneNotificacaoValidade")?.addEventListener("input", function () {
+  if (typeof notifCfg === "object") {
+    notifCfg.telefone = this.value;
+    localStorage.setItem(CHAVE_NOTIF, JSON.stringify(notifCfg));
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  const telSalvo = notifCfg?.telefone || "";
+  const campoTel = document.getElementById("telefoneNotificacaoValidade");
+  if (campoTel && telSalvo) campoTel.value = telSalvo;
+});
+
+window.compartilharValidadeWhatsApp = async function () {
+  const telefoneDigitado = document.getElementById("telefoneNotificacaoValidade")?.value.replace(/\D/g, "") || "";
+  const painelRelatorio = document.getElementById("painelRelatorioGerado");
+
+  if (typeof html2canvas !== "undefined" && painelRelatorio && !painelRelatorio.classList.contains("hidden")) {
+    try {
+      const canvas = await html2canvas(painelRelatorio, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff"
+      });
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      const nomeArquivo = `Validade_Loja_${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}.jpg`;
+      const arquivoJPEG = new File([blob], nomeArquivo, { type: "image/jpeg" });
+
+      if (navigator.canShare && navigator.canShare({ files: [arquivoJPEG] })) {
+        await navigator.share({
+          files: [arquivoJPEG],
+          title: "Relatório de Validade",
+          text: "Segue o relatório de produtos vencidos e próximos do vencimento."
+        });
+        return;
+      }
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  }
+
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const limiteDias = Number(typeof prazoRelatorioDias !== "undefined" ? prazoRelatorioDias : 15);
+
+  const listaAlerta = (Array.isArray(registros) ? registros : []).filter(r => {
+    if (!r.validade) return false;
+    const [ano, mes, dia] = r.validade.split("-").map(Number);
+    const dtVal = new Date(ano, mes - 1, dia);
+    const diffDias = Math.ceil((dtVal - hoje) / (1000 * 60 * 60 * 24));
+    return diffDias <= limiteDias;
+  });
+
+  if (!listaAlerta.length) {
+    alert(`Nenhum produto vencido ou a vencer nos próximos ${limiteDias} dias para enviar.`);
+    return;
+  }
+
+  let texto = `⚠️ *RELATÓRIO DE VALIDADE (Vencidos e até ${limiteDias} dias)*\n\n`;
+  listaAlerta.forEach(item => {
+    const [ano, mes, dia] = item.validade.split("-").map(Number);
+    const dtVal = new Date(ano, mes - 1, dia);
+    const diffDias = Math.ceil((dtVal - hoje) / (1000 * 60 * 60 * 24));
+    const status = diffDias < 0 ? `🔴 VENCIDO (${Math.abs(diffDias)}d)` : diffDias === 0 ? "🟠 VENCE HOJE" : `🟡 Vence em ${diffDias}d`;
+    texto += `• *${item.nome || item.produto || "Produto"}*\n  Setor: ${item.setor || "-"} | Val: ${dia}/${mes}/${ano} — ${status}\n\n`;
   });
 
   const waBase = "https://wa" + ".me/";
