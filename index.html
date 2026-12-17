@@ -1182,14 +1182,17 @@
         <textarea id="ckTextoTarefa" class="ck-textarea" placeholder="Digite aqui o que precisa ser feito ou arrumado neste setor..."></textarea>
 
         <div class="ck-box-foto">
-            <strong style="font-size: 0.92rem; color: #0f2942;">📷 Deseja tirar foto deste item?</strong>
-            <div class="ck-botoes-sim-nao">
-                <button type="button" id="ckBtnFotoSim" class="ck-btn-opcao" onclick="escolherOpcaoFoto(true)">Sim (Tirar Foto)</button>
-                <button type="button" id="ckBtnFotoNao" class="ck-btn-opcao selecionado-nao" onclick="escolherOpcaoFoto(false)">Não</button>
-            </div>
-            <input type="file" id="ckInputFoto" accept="image/*" capture="environment" style="display: none;" onchange="processarFotoTarefa(event)">
-            <img id="ckPreviewFoto" class="ck-preview-foto" style="display: none;" alt="Prévia da foto">
-        </div>
+                <strong style="font-size: 0.92rem; color: #0f2942;">Deseja adicionar foto deste item?</strong>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px;">
+      <button type="button" id="ckBtnFotoSim" class="ck-btn-opcao" onclick="abrirCameraOuGaleria(true)">📷 Câmera</button>
+      <button type="button" id="ckBtnFotoGaleria" class="ck-btn-opcao" onclick="abrirCameraOuGaleria(false)">🖼️ Galeria</button>
+      <button type="button" id="ckBtnFotoNao" class="ck-btn-opcao selecionado-nao" onclick="escolherOpcaoFoto(false)">✖️ Não</button>
+    </div>
+    <input type="file" id="ckInputFoto" accept="image/*" capture="environment" style="display: none;">
+    <input type="file" id="ckInputGaleria" accept="image/jpeg, image/png, image/webp" style="display: none;">
+    <img id="ckPreviewFoto" class="ck-preview-foto" style="display: none;" alt="Prévia da foto">
+  </div>
+
 
         <button type="button" class="ck-btn-acao-primaria" onclick="adicionarTarefaNoSetor()">
             ➕ Adicionar Próxima Tarefa neste Setor
@@ -5369,6 +5372,27 @@ window.selecionarCargoInspecao = function (cargo) {
   window.renderizarGradeSetores();
   window.mostrarEtapaChecklist("ckTela2");
 };
+window.abrirCameraOuGaleria = function (usarCamera) {
+  document.getElementById("ckBtnFotoNao")?.classList.remove("selecionado-nao");
+  document.getElementById("ckBtnFotoSim")?.classList.toggle("selecionado-sim", usarCamera);
+  document.getElementById("ckBtnFotoGaleria")?.classList.toggle("selecionado-sim", !usarCamera);
+
+  if (usarCamera) {
+    document.getElementById("ckInputFoto")?.click();
+  } else {
+    document.getElementById("ckInputGaleria")?.click();
+  }
+};
+
+document.getElementById("ckInputGaleria")?.addEventListener("change", function (e) {
+  const inputCamera = document.getElementById("ckInputFoto");
+  if (inputCamera && e.target.files?.length) {
+    const dt = new DataTransfer();
+    dt.items.add(e.target.files[0]);
+    inputCamera.files = dt.files;
+    inputCamera.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
 
 </script>
 
