@@ -3972,14 +3972,43 @@ window.abrirSetorVistoria = function (nomeSetor) {
     window.mostrarEtapaChecklist("ckTela3");
 };
 
+// Lista exclusiva de botões para o Salão de Vendas (edite os nomes entre aspas como quiser)
+const CK_ATALHOS_SALAO = [
+  "Gôndola",
+  "Exposição de produto",
+  "Precificação",
+  "Reposição",
+  "Corredor",
+  "Limpeza de piso",
+  "Iluminação",
+  "Carrinho",
+  "Produto para compra",
+  "Produto vencido",
+  "Produto sem data",
+  "Produto mofado",
+  "Elevador",
+  "Deposito",
+  "Camaria fria",
+  "Balanço",
+  "Transferência",
+  "Outros"
+];
+
 function renderizarAtalhos() {
-    const container = document.getElementById("ckGridAtalhos");
-    if (!container) return;
-    container.innerHTML = CK_ATALHOS.map(atalho => {
-        const ativo = atalhosSelecionados.includes(atalho) ? "ativo" : "";
-        return `<button type="button" class="ck-chip-atalho ${ativo}" onclick="alternarAtalho('${atalho}')">${atalho}</button>`;
-    }).join("");
+  const container = document.getElementById("ckGridAtalhos");
+  if (!container) return;
+
+  // Se estiver no Salão de Vendas, usa os botões exclusivos; nos outros setores, usa CK_ATALHOS normal
+  const listaAtalhos = (vistoriaAtual?.setorAtual === "Salão de Vendas")
+    ? CK_ATALHOS_SALAO
+    : CK_ATALHOS;
+
+  container.innerHTML = listaAtalhos.map(atalho => {
+    const ativo = atalhosSelecionados.includes(atalho) ? "ativo" : "";
+    return `<button type="button" class="ck-chip-atalho ${ativo}" onclick="alternarAtalho('${atalho}')">${atalho}</button>`;
+  }).join("");
 }
+
 
 window.alternarAtalho = function (atalho) {
     if (atalhosSelecionados.includes(atalho)) {
