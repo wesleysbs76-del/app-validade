@@ -1033,10 +1033,65 @@
             </button>
 
             <button type="button" class="ck-btn-grande" onclick="abrirRelatorioGerencial()">
-                📊 Relatório: Em Aberto x Resolvido
+                📊 Relatório: Em Pendente x Já resolvido
             </button>
         </div>
     </div>
+<!-- TELA INSPEÇÃO 01: OPÇÕES -->
+<div id="ckTelaInspecaoOpcoes" class="ck-etapa" style="display: none;">
+  <div class="ck-header-bar">
+    <span>Checklist</span>
+    <span>Inspeção Loja</span>
+  </div>
+  <button type="button" class="ck-btn-voltar" onclick="voltarParaTela0()">← Voltar para Checklists</button>
+
+  <div class="ck-titulo-secao">O que você deseja fazer?</div>
+  <div class="ck-menu-lista">
+    <button type="button" class="ck-btn-grande destaque" onclick="abrirTelaFuncaoInspecao()">
+      ➕ Fazer Inspeção
+    </button>
+  </div>
+</div>
+
+<!-- TELA INSPEÇÃO 02: FUNÇÃO E NOTIFICAÇÃO -->
+<div id="ckTelaInspecaoFuncao" class="ck-etapa" style="display: none;">
+  <div class="ck-header-bar">
+    <span>Checklist</span>
+    <span>Inspeção Loja</span>
+  </div>
+  <button type="button" class="ck-btn-voltar" onclick="abrirInspecaoLoja()">← Voltar para Opções</button>
+
+  <div class="ck-titulo-secao">Clique abaixo na sua função para começar:</div>
+  <div class="ck-grid-cargos">
+    <button type="button" class="ck-btn-cargo" onclick="selecionarCargoInspecao('Colaborador')">👤 Colaborador</button>
+    <button type="button" class="ck-btn-cargo" onclick="selecionarCargoInspecao('Encarregado')">👤 Encarregado</button>
+    <button type="button" class="ck-btn-cargo" onclick="selecionarCargoInspecao('Gerente')">👤 Gerente</button>
+    <button type="button" class="ck-btn-cargo" onclick="selecionarCargoInspecao('Gestor')">👤 Gestor</button>
+    <button type="button" class="ck-btn-cargo" onclick="selecionarCargoInspecao('Nutricionista')">👤 Nutricionista</button>
+    <button type="button" class="ck-btn-cargo" onclick="selecionarCargoInspecao('Subencarregado')">👤 Subencarregado</button>
+  </div>
+
+  <div class="ck-titulo-secao">Notificações:</div>
+  <div class="ck-box-notif">
+    <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; margin-bottom: 10px;">
+      <input type="checkbox" id="ckAtivarNotifInspecao" checked style="width: 18px; height: 18px; accent-color: #0f2942;">
+      Ativar envio de notificação
+    </label>
+
+    <div id="ckCamposNotifInspecao">
+      <label for="ckHorarioNotifInspecao">⏰ Horário programado para receber notificação quando resolverem:</label>
+      <select id="ckHorarioNotifInspecao" class="ck-select-notif" style="margin-bottom: 10px;">
+        <option value="imediato">Imediato (assim que resolver)</option>
+        <option value="12:00">Programado: 12:00</option>
+        <option value="18:00">Programado: 18:00</option>
+        <option value="21:00">Programado: 21:00</option>
+      </select>
+
+      <label for="ckTelefoneNotifInspecao">📱 Telefone / WhatsApp para enviar notificação (opcional):</label>
+      <input type="tel" id="ckTelefoneNotifInspecao" class="ck-select-notif" placeholder="(62) 99999-9999" style="box-sizing: border-box;">
+    </div>
+  </div>
+</div>
 
     <!-- TELA 1: VISTORIADOR E NOTIFICAÇÃO (Tela do seu desenho) -->
     <div id="ckTela1" class="ck-etapa" style="display: none;">
@@ -1056,16 +1111,27 @@
             <button type="button" class="ck-btn-cargo" onclick="selecionarCargo('Subencarregado')">👤 Subencarregado</button>
         </div>
 
-        <div class="ck-titulo-secao">Notificações:</div>
-        <div class="ck-box-notif">
-            <label for="ckHorarioNotif">⏰ Horário programado para receber notificação quando resolverem:</label>
-            <select id="ckHorarioNotif" class="ck-select-notif">
-                <option value="imediato">Imediato (assim que resolver)</option>
-                <option value="12:00">Programado: 12:00</option>
-                <option value="18:00">Programado: 18:00</option>
-                <option value="21:00">Programado: 21:00</option>
-            </select>
-        </div>
+          <div class="ck-titulo-secao">Notificações:</div>
+  <div class="ck-box-notif">
+    <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; margin-bottom: 10px;">
+      <input type="checkbox" id="ckAtivarNotifVistoria" checked style="width: 18px; height: 18px; accent-color: #0f2942;">
+      Ativar envio de notificação
+    </label>
+
+    <div id="ckCamposNotifVistoria">
+      <label for="ckHorarioNotif">⏰ Horário programado para receber notificação quando resolverem:</label>
+      <select id="ckHorarioNotif" class="ck-select-notif" style="margin-bottom: 10px;">
+        <option value="imediato">Imediato (assim que resolver)</option>
+        <option value="12:00">Programado: 12:00</option>
+        <option value="18:00">Programado: 18:00</option>
+        <option value="21:00">Programado: 21:00</option>
+      </select>
+
+      <label for="ckTelefoneNotifVistoria">📱 Telefone / WhatsApp para enviar notificação (opcional):</label>
+      <input type="tel" id="ckTelefoneNotifVistoria" class="ck-select-notif" placeholder="(62) 99999-9999" style="box-sizing: border-box;">
+    </div>
+  </div>
+
     </div>
     <!-- TELA 2: SELEÇÃO DOS 16 SETORES -->
     <div id="ckTela2" class="ck-etapa" style="display: none;">
@@ -5151,6 +5217,31 @@ ${contextoLoja}${contextoExterno}`;
     if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./sw.js");
     }
+    window.abrirInspecaoLoja = function () {
+  window.mostrarEtapaChecklist("ckTelaInspecaoOpcoes");
+};
+
+window.abrirTelaFuncaoInspecao = function () {
+  window.mostrarEtapaChecklist("ckTelaInspecaoFuncao");
+};
+
+document.getElementById("ckAtivarNotifInspecao")?.addEventListener("change", function () {
+  document.getElementById("ckCamposNotifInspecao").style.display = this.checked ? "block" : "none";
+});
+
+document.getElementById("ckAtivarNotifVistoria")?.addEventListener("change", function () {
+  document.getElementById("ckCamposNotifVistoria").style.display = this.checked ? "block" : "none";
+});
+
+window.selecionarCargoInspecao = function (cargo) {
+  const notifAtiva = document.getElementById("ckAtivarNotifInspecao")?.checked || false;
+  const horario = notifAtiva ? document.getElementById("ckHorarioNotifInspecao")?.value : "desativada";
+  const telefone = notifAtiva ? document.getElementById("ckTelefoneNotifInspecao")?.value.trim() : "";
+
+  window.inspecaoAtual = { cargo, notifAtiva, horario, telefone };
+  alert(`Inspeção iniciada como ${cargo}.\nNotificação: ${notifAtiva ? horario : "Desativada"}${telefone ? " | Tel: " + telefone : ""}`);
+};
+
 </script>
    <!-- ASSISTENTE VIRTUAL CONTROL -->
     <button type="button" id="btnControlFlutuante" class="control-fab no-print hidden" onclick="alternarPainelControl()">
