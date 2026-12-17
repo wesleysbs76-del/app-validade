@@ -5263,13 +5263,7 @@ ${contextoLoja}${contextoExterno}`;
   }
 
     };
-</script>
-
-<script>
-    if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("./sw.js");
-    }
-    window.abrirInspecaoLoja = function () {
+  window.abrirInspecaoLoja = function () {
   window.mostrarEtapaChecklist("ckTelaInspecaoOpcoes");
 };
 
@@ -5290,10 +5284,33 @@ window.selecionarCargoInspecao = function (cargo) {
   const horario = notifAtiva ? document.getElementById("ckHorarioNotifInspecao")?.value : "desativada";
   const telefone = notifAtiva ? document.getElementById("ckTelefoneNotifInspecao")?.value.trim() : "";
 
-  window.inspecaoAtual = { cargo, notifAtiva, horario, telefone };
-  alert(`Inspeção iniciada como ${cargo}.\nNotificação: ${notifAtiva ? horario : "Desativada"}${telefone ? " | Tel: " + telefone : ""}`);
+  vistoriaAtual = {
+    tipo: "INSPECAO",
+    cargo: cargo,
+    notifAtiva: notifAtiva,
+    horarioNotif: horario,
+    telefoneNotif: telefone,
+    setorAtual: null,
+    setoresConcluidos: [],
+    itens: [],
+    dataInicio: new Date().toLocaleString("pt-BR")
+  };
+
+  document.querySelectorAll("#ckTela2 .ck-header-bar span:last-child, #ckTela3 .ck-header-bar span:last-child, #ckTela4 .ck-header-bar span:last-child")
+    .forEach(el => el.innerText = "Inspeção Loja");
+
+  salvarEstadoVistoriaAberta();
+  window.renderizarGradeSetores();
+  window.mostrarEtapaChecklist("ckTela2");
 };
 
+</script>
+
+<script>
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js");
+    }
+    
 </script>
    <!-- ASSISTENTE VIRTUAL CONTROL -->
     <button type="button" id="btnControlFlutuante" class="control-fab no-print hidden" onclick="alternarPainelControl()">
