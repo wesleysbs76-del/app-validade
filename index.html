@@ -1275,7 +1275,9 @@
             <button type="button" id="ckFiltroRetResolvido" class="ck-btn-opcao" onclick="filtrarRetornoVistoria('resolvido')">✅ Já Resolvidos</button>
         </div>
 
-        <input type="file" id="ckInputFotoSolucao" accept="image/*" style="display: none;" onchange="processarFotoSolucao(event)">
+          <input type="file" id="ckInputFotoSolucao" accept="image/*" capture="environment" style="display: none;" onchange="processarFotoSolucao(event)">
+  <input type="file" id="ckInputGaleriaSolucao" accept="image/jpeg, image/png, image/webp" style="display: none;" onchange="processarFotoSolucao(event)">
+
         <div id="ckListaRetornoContainer"></div>
     </div>
 
@@ -4395,11 +4397,15 @@ function renderizarListaRetorno() {
                     ${it.fotoSolucao ? `<div><small style="font-weight:700; color:#047857;">Depois:</small><img src="${it.fotoSolucao}"></div>` : ""}
                 </div>
 
-                ${!resolvido ? `
-                    <button type="button" class="ck-btn-acao-sucesso" style="margin-top:10px; margin-bottom:0;" onclick="iniciarSolucaoItem('${reg.vistoriaId}', '${it.id}')">
-                        📷 Tirar Foto e Finalizar Tarefa
-                    </button>
-                ` : `
+                       ${!resolvido ? `
+          <button type="button" class="ck-btn-acao-sucesso" style="margin-top:10px; margin-bottom:0;" onclick="iniciarSolucaoItem('${reg.vistoriaId}', '${it.id}', 'camera')">
+            📷 Tirar Foto e Finalizar Tarefa
+          </button>
+          <button type="button" class="ck-btn-opcao" style="width:100%; margin-top:8px; margin-bottom:0; font-weight:700;" onclick="iniciarSolucaoItem('${reg.vistoriaId}', '${it.id}', 'galeria')">
+            🖼️ Buscar Foto na Galeria
+          </button>
+        ` : `
+
                     <div style="margin-top:8px; font-size:0.8rem; color:#047857; font-weight:700;">
                         ✅ Resolvido por ${it.resolvidoPor || "Encarregado"} em ${it.resolvidoEm || ""}
                     </div>
@@ -4415,10 +4421,15 @@ function renderizarListaRetorno() {
     }).join("");
 }
 
-window.iniciarSolucaoItem = function (vistoriaId, itemId) {
-    itemAlvoSolucao = { vistoriaId, itemId };
-    document.getElementById("ckInputFotoSolucao").click();
+window.iniciarSolucaoItem = function (vistoriaId, itemId, origem = "camera") {
+  itemAlvoSolucao = { vistoriaId, itemId };
+  if (origem === "galeria") {
+    document.getElementById("ckInputGaleriaSolucao")?.click();
+  } else {
+    document.getElementById("ckInputFotoSolucao")?.click();
+  }
 };
+
 
 window.processarFotoSolucao = function (event) {
     const file = event.target.files[0];
