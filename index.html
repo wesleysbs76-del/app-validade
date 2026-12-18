@@ -1030,9 +1030,14 @@
       </div>
     </div>
 
-    <button type="button" onclick="filtrarPorVencimento()" style="width: 100%; padding: 10px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-bottom: 10px;">
-      Filtrar
-    </button>
+        <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+      <button type="button" onclick="filtrarPorVencimento()" style="flex: 1; padding: 10px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer;">
+        Filtrar
+      </button>
+      <button type="button" onclick="limparFiltroVencimento()" title="Limpar pesquisa" style="width: 44px; padding: 10px 0; background-color: #e2e8f0; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        ↺
+      </button>
+    </div>
 
     <!-- Tabela exclusiva da Data de Vencimento -->
     <table class="tabela-relatorio" style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
@@ -1066,9 +1071,14 @@
       </div>
     </div>
 
-    <button type="button" onclick="filtrarPorColeta()" style="width: 100%; padding: 10px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-bottom: 10px;">
-      Filtrar
-    </button>
+        <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+      <button type="button" onclick="filtrarPorColeta()" style="flex: 1; padding: 10px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer;">
+        Filtrar
+      </button>
+      <button type="button" onclick="limparFiltroColeta()" title="Limpar pesquisa" style="width: 44px; padding: 10px 0; background-color: #e2e8f0; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        ↺
+      </button>
+    </div>
 
     <div style="display: flex; align-items: center; gap: 8px;">
       <label for="filtroBuscaNomeRelatorio" style="font-size: 0.9rem; font-weight: 700; color: #0f172a; white-space: nowrap;">Pesquisar produto</label>
@@ -2395,6 +2405,22 @@ function obterItensRelatorioFiltrados() {
 
     return true;
   });
+}
+function limparFiltroVencimento() {
+  document.getElementById("filtroDataVencimentoInicio").value = "";
+  document.getElementById("filtroDataVencimentoFim").value = "";
+  const tbody = document.getElementById("tabelaCorpoVencimento");
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="3">Selecione as datas e clique em Filtrar.</td></tr>`;
+  }
+}
+
+function limparFiltroColeta() {
+  document.getElementById("filtroDataColetaInicio").value = "";
+  document.getElementById("filtroDataColetaFim").value = "";
+  const busca = document.getElementById("filtroBuscaNomeRelatorio");
+  if (busca) busca.value = "";
+  filtrarPorColeta();
 }
 
 function filtrarPorColeta() {
