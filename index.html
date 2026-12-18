@@ -1012,74 +1012,72 @@
                     <h3>Relatório de Produtos Próximos do Vencimento</h3>
                     <p id="subtituloRelatorio"></p>
                 </div>
-<div class="no-print" style="margin: 10px 0 12px 0; display: flex; flex-direction: column; gap: 10px;">
-  
-  <!-- NOVO: Data de vencimento -->
-  <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
-    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap; align-self: center;">🗓️ Data de vencimento:</strong>
-    <div style="display: flex; align-items: flex-end; gap: 6px; flex: 1; min-width: 240px;">
-      <div style="flex: 1; display: flex; flex-direction: column;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
-        <input 
-          type="date" 
-          id="filtroDataVencimentoInicio"
-          style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
+<div class="no-print" style="margin: 10px 0 14px 0; display: flex; flex-direction: column; gap: 14px;">
+
+  <!-- ================= BLOCO 1: DATA DE VENCIMENTO ================= -->
+  <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; background: #fff;">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+      <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap;">🗓️ Data de vencimento:</strong>
+      <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 220px;">
+        <div style="flex: 1; display: flex; flex-direction: column;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
+          <input type="date" id="filtroDataVencimentoInicio" style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
+          <input type="date" id="filtroDataVencimentoFim" style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
+        </div>
       </div>
-      <div style="flex: 1; display: flex; flex-direction: column;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
-        <input 
-          type="date" 
-          id="filtroDataVencimentoFim"
-          style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
+    </div>
+
+    <button type="button" onclick="filtrarPorVencimento()" style="width: 100%; padding: 10px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-bottom: 10px;">
+      Filtrar
+    </button>
+
+    <!-- Tabela exclusiva da Data de Vencimento -->
+    <table class="tabela-relatorio" style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+      <thead>
+        <tr>
+          <th>Validade</th>
+          <th>Produto</th>
+          <th>Código</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaCorpoVencimento">
+        <tr>
+          <td colspan="3">Selecione as datas e clique em Filtrar.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= BLOCO 2: DATA DA COLETA ================= -->
+  <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; background: #fff;">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+      <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap;">📅 Data da coleta:</strong>
+      <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 220px;">
+        <div style="flex: 1; display: flex; flex-direction: column;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
+          <input type="date" id="filtroDataColetaInicio" style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
+          <input type="date" id="filtroDataColetaFim" style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
+        </div>
       </div>
-      <button 
-        type="button" 
-        onclick="filtrarPorVencimento()"
-        style="padding: 8px 14px; background-color: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap;">
-        Filtrar
-      </button>
+    </div>
+
+    <button type="button" onclick="filtrarPorColeta()" style="width: 100%; padding: 10px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-bottom: 10px;">
+      Filtrar
+    </button>
+
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <label for="filtroBuscaNomeRelatorio" style="font-size: 0.9rem; font-weight: 700; color: #0f172a; white-space: nowrap;">Pesquisar produto</label>
+      <input type="text" id="filtroBuscaNomeRelatorio" oninput="renderizarRelatorio()" placeholder="Digite o nome ou código..." style="flex: 1; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; outline: none;">
     </div>
   </div>
 
-  <!-- EXISTENTE: Data da coleta -->
-  <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
-    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap; align-self: center;">📅 Data da coleta:</strong>
-    <div style="display: flex; align-items: flex-end; gap: 6px; flex: 1; min-width: 240px;">
-      <div style="flex: 1; display: flex; flex-direction: column;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
-        <input 
-          type="date" 
-          id="filtroDataColetaInicio"
-          style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
-      </div>
-      <div style="flex: 1; display: flex; flex-direction: column;">
-        <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
-        <input 
-          type="date" 
-          id="filtroDataColetaFim"
-          style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
-      </div>
-      <button 
-        type="button" 
-        onclick="filtrarPorColeta()"
-        style="padding: 8px 14px; background-color: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap;">
-        Filtrar
-      </button>
-    </div>
-  </div>
-
-  <div style="display: flex; align-items: center; gap: 8px;">
-    <label for="filtroBuscaNomeRelatorio" style="font-size: 0.9rem; font-weight: 700; color: #0f172a; white-space: nowrap;">Pesquisar produto</label>
-    <input
-      type="text"
-      id="filtroBuscaNomeRelatorio"
-      oninput="renderizarRelatorio()"
-      placeholder="Digite o nome ou código..."
-      style="flex: 1; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; outline: none;"
-    >
-  </div>
 </div>
-
 
                 <table class="tabela-relatorio">
                     <thead>
@@ -2400,6 +2398,62 @@ function obterItensRelatorioFiltrados() {
   });
 }
 
+function filtrarPorColeta() {
+  renderizarRelatorio();
+}
+
+function filtrarPorVencimento() {
+  const vencInicio = document.getElementById("filtroDataVencimentoInicio").value;
+  const vencFim = document.getElementById("filtroDataVencimentoFim").value;
+  const tbody = document.getElementById("tabelaCorpoVencimento");
+  if (!tbody) return;
+
+  tbody.innerHTML = "";
+
+  const hojeIso = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD local
+
+  const itensVenc = registros.filter(reg => {
+    if (!reg.data) return false;
+    if (vencInicio && reg.data < vencInicio) return false;
+    if (vencFim && reg.data > vencFim) return false;
+    return true;
+  });
+
+  // Ordena da data mais próxima para a mais distante
+  itensVenc.sort((a, b) => a.data.localeCompare(b.data));
+
+  if (!itensVenc.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="padding: 8px; color: #475569;">Nenhum produto encontrado nessa data de vencimento.</td></tr>`;
+    return;
+  }
+
+  for (const reg of itensVenc) {
+    const diff = diferencaDias(reg.data, hojeIso);
+    const tr = document.createElement("tr");
+
+    // Destaca em vermelho quem vence hoje (diff === 0), amanhã (diff === 1) ou já venceu (diff < 0)
+    if (diff <= 1) {
+      tr.style.color = "#dc2626";
+      tr.style.fontWeight = "700";
+    }
+
+    const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : diff === 1 ? " (amanhã)" : "";
+
+    const tdData = document.createElement("td");
+    tdData.innerText = isoParaBr(reg.data) + tag;
+
+    const tdDesc = document.createElement("td");
+    tdDesc.innerText = reg.descricao || "";
+
+    const tdCod = document.createElement("td");
+    tdCod.innerText = reg.codigo || reg.cod || "-";
+
+    tr.appendChild(tdData);
+    tr.appendChild(tdDesc);
+    tr.appendChild(tdCod);
+    tbody.appendChild(tr);
+  }
+}
 
 function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
@@ -2431,7 +2485,11 @@ function renderizarRelatorio() {
         const diff = diferencaDias(reg.data, hoje);
         const tr = document.createElement("tr");
         tr.style.fontSize = "13pt";
-        if (diff < 0) tr.className = "linha-vencida";
+       if (diff <= 1) {
+  tr.className = "linha-vencida";
+  tr.style.color = "#dc2626";
+  tr.style.fontWeight = "700";
+}
 
         const tdOk = document.createElement("td");
         tdOk.className = "chk-print";
