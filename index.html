@@ -1271,8 +1271,8 @@
         <div id="ckResumoSetoresEncarregado" style="font-size:0.85rem; color:#475569; margin-bottom:10px;"></div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
-            <button type="button" id="ckFiltroRetPendente" class="ck-btn-opcao selecionado-sim" onclick="filtrarRetornoVistoria('aberto')">⏳ Pendentes</button>
-            <button type="button" id="ckFiltroRetResolvido" class="ck-btn-opcao" onclick="filtrarRetornoVistoria('resolvido')">✅ Já Resolvidos</button>
+            <button type="button" id="ckFiltroRetPendente" class="ck-btn-opcao selecionado-sim" onclick="filtrarRetornoVistoria('aberto')">⏳ Pendente</button>
+            <button type="button" id="ckFiltroRetResolvido" class="ck-btn-opcao" onclick="filtrarRetornoVistoria('resolvido')">✅ Resolvido</button>
         </div>
 
           <input type="file" id="ckInputFotoSolucao" accept="image/*" capture="environment" style="display: none;" onchange="processarFotoSolucao(event)">
@@ -4302,7 +4302,7 @@ window.renderizarItensDoSetorAtual = function () {
                     <div>${idx + 1}. ${tags}${item.descricao || "Verificar item marcado"}${temFoto}</div>
                     <div class="ck-selos-status">
                         <span class="ck-selo ${!isResolvido ? 'pendente-ativo' : ''}">Pendente</span>
-                        <span class="ck-selo ${isResolvido ? 'resolvido-ativo' : ''}">Já Resolvido</span>
+                        <span class="ck-selo ${isResolvido ? 'resolvido-ativo' : ''}">Resolvido</span>
                     </div>
                 </div>
             </div>
@@ -4393,7 +4393,7 @@ function renderizarListaRetorno() {
           <strong style="color:#0f2942; font-size:0.98rem;">📍 ${it.setor}</strong>
           <div class="ck-selos-status" style="display:flex; align-items:center; gap:6px;">
             <span class="ck-selo ${resolvido ? 'pendente-ativo' : ''}">Pendente</span>
-            <span class="ck-selo ${resolvido ? 'resolvido-ativo' : ''}">Já Resolvido</span>
+            <span class="ck-selo ${resolvido ? 'resolvido-ativo' : ''}">Resolvido</span>
             ${perfilAtual?.papel === "admin" ? `
               <button type="button" 
                       onclick="confirmarApagarPendenciaAdmin('${reg.vistoriaId}', '${it.id}')" 
