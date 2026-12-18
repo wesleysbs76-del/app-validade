@@ -1121,6 +1121,24 @@
 
       <label style="font-weight:700; color:#1e293b; display:block; margin-bottom:6px;">Observação / Ocorrência:</label>
       <textarea id="anotTextoInput" rows="3" placeholder="Digite aqui a observação do setor..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:0.95rem; font-family:inherit; margin-bottom:8px;"></textarea>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" onclick="document.getElementById('anotInputCamera').click()" style="flex:1; background:#f1f5f9; border:1.5px solid #cbd5e1; color:#0f2942; padding:9px 10px; border-radius:8px; font-weight:700; font-size:0.85rem; cursor:pointer;">
+          📷 Tirar Foto (Opcional)
+        </button>
+        <button type="button" onclick="document.getElementById('anotInputGaleria').click()" style="flex:1; background:#f1f5f9; border:1.5px solid #cbd5e1; color:#0f2942; padding:9px 10px; border-radius:8px; font-weight:700; font-size:0.85rem; cursor:pointer;">
+          🖼️ Escolher da Galeria
+        </button>
+        <input type="file" id="anotInputCamera" accept="image/*" capture="environment" style="display:none;" onchange="processarFotoAnotacao(event)">
+        <input type="file" id="anotInputGaleria" accept="image/*" style="display:none;" onchange="processarFotoAnotacao(event)">
+      </div>
+
+      <div id="anotPreviewFotoBox" style="display:none; margin-bottom:10px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; padding:8px; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img id="anotPreviewFotoImg" src="" style="width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid #94a3b8;">
+          <span style="font-size:0.82rem; font-weight:700; color:#047857;">✅ Foto anexada à anotação</span>
+        </div>
+        <button type="button" onclick="removerFotoRascunhoAnotacao()" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:6px 10px; border-radius:6px; font-weight:700; font-size:0.8rem; cursor:pointer;">🗑️ Remover</button>
+      </div>
 
       <div style="display:flex; gap:8px; margin-bottom:14px;">
         <button type="button" id="anotBtnAcrescentar" onclick="acrescentarItemAnotacao()" style="flex:1; background:#0f2942; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:700; cursor:pointer;">
@@ -4865,6 +4883,43 @@ function renderizarListaRetorno() {
 const CHAVE_RELATORIOS_ANOTACOES = "supercontrol_relatorios_anotacoes_v1";
 let anotacaoEmEdicao = null;
 let indiceItemEditando = -1;
+let fotoRascunhoAnotacao = "";
+
+window.processarFotoAnotacao = function (event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      const canvas = document.createElement("canvas");
+      const maxLargura = 900;
+      const escala = img.width > maxLargura ? maxLargura / img.width : 1;
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      fotoRascunhoAnotacao = canvas.toDataURL("image/jpeg", 0.72);
+      const previewBox = document.getElementById("anotPreviewFotoBox");
+      const previewImg = document.getElementById("anotPreviewFotoImg");
+      if (previewImg) previewImg.src = fotoRascunhoAnotacao;
+      if (previewBox) previewBox.style.display = "flex";
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = "";
+};
+
+window.removerFotoRascunhoAnotacao = function () {
+  fotoRascunhoAnotacao = "";
+  const previewBox = document.getElementById("anotPreviewFotoBox");
+  const previewImg = document.getElementById("anotPreviewFotoImg");
+  if (previewImg) previewImg.src = "";
+  if (previewBox) previewBox.style.display = "none";
+};
 
 function obterRelatoriosAnotacoes() {
   try {
@@ -4884,6 +4939,361 @@ function salvarRelatoriosAnotacoes(lista) {
 window.abrirMenuAnotacoes = function () {
   window.mostrarEtapaChecklist("ckTelaAnotacoesMenu");
 };
+
+window.iniciarNovaAnotacao = function (relatorioExistente = null) {
+  indiceItemEditando = -1;
+  window.removerFotoRascunhoAnotacao();
+
+  if (relatorioExistente) {
+    anotacaoEmEdicao = JSON.parse(JSON.stringify(relatorioExistente));
+    document.getElementById("anotHeaderSub").innerText = "Editando Relatório";
+  } else {
+    const usuarioNome = (typeof perfilAtual !== "undefined" && perfilAtual?.nome) ? perfilAtual.nome : "Usuário";
+    anotacaoEmEdicao = {
+      id: "ANOT-" + Date.now(),
+      autor: usuarioNome,
+      data: new Date().toLocaleDateString("pt-BR"),
+      hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      setor: "",
+      itens: []
+    };
+    document.getElementById("anotHeaderSub").innerText = "Nova Anotação";
+  }
+
+  document.getElementById("anotTextoInput").value = "";
+  document.getElementById("anotBtnAcrescentar").innerText = "➕ Acrescentar Anotação";
+  document.getElementById("anotBtnCancelarEdicao").style.display = "none";
+
+  if (anotacaoEmEdicao.setor) {
+    document.getElementById("anotEtapaEscolhaSetor").style.display = "none";
+    document.getElementById("anotEtapaDigitar").style.display = "block";
+    document.getElementById("anotSetorSelecionadoTxt").innerText = anotacaoEmEdicao.setor;
+  } else {
+    renderizarGradeSetoresAnotacao();
+    document.getElementById("anotEtapaEscolhaSetor").style.display = "block";
+    document.getElementById("anotEtapaDigitar").style.display = "none";
+  }
+
+  renderizarItensRascunhoAnotacao();
+  window.mostrarEtapaChecklist("ckTelaAnotacoesForm");
+};
+
+function renderizarGradeSetoresAnotacao() {
+  const grid = document.getElementById("anotGridSetores");
+  if (!grid) return;
+  const setores = (typeof CK_SETORES !== "undefined" && CK_SETORES.length)
+    ? CK_SETORES
+    : ["Padaria", "Açougue", "Hortifruti", "Frios", "Mercearia", "Frente de Caixa", "Depósito"];
+
+  grid.innerHTML = setores.map(setor => `
+    <button type="button" class="ck-btn-setor" onclick="selecionarSetorAnotacao('${setor.replace(/'/g, "\\'")}')">
+      <span>${setor}</span>
+    </button>
+  `).join("");
+}
+
+window.selecionarSetorAnotacao = function (setor) {
+  anotacaoEmEdicao.setor = setor;
+  document.getElementById("anotSetorSelecionadoTxt").innerText = setor;
+  document.getElementById("anotEtapaEscolhaSetor").style.display = "none";
+  document.getElementById("anotEtapaDigitar").style.display = "block";
+  document.getElementById("anotTextoInput").focus();
+};
+
+window.trocarSetorAnotacao = function () {
+  renderizarGradeSetoresAnotacao();
+  document.getElementById("anotEtapaDigitar").style.display = "none";
+  document.getElementById("anotEtapaEscolhaSetor").style.display = "block";
+};
+
+window.acrescentarItemAnotacao = function () {
+  const input = document.getElementById("anotTextoInput");
+  const texto = (input.value || "").trim();
+  if (!texto && !fotoRascunhoAnotacao) {
+    alert("Digite uma observação ou adicione uma foto antes de acrescentar.");
+    input.focus();
+    return;
+  }
+
+  const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  if (indiceItemEditando >= 0 && anotacaoEmEdicao.itens[indiceItemEditando]) {
+    anotacaoEmEdicao.itens[indiceItemEditando].texto = texto;
+    anotacaoEmEdicao.itens[indiceItemEditando].foto = fotoRascunhoAnotacao || "";
+    anotacaoEmEdicao.itens[indiceItemEditando].editadoEm = horaAtual;
+    indiceItemEditando = -1;
+    document.getElementById("anotBtnAcrescentar").innerText = "➕ Acrescentar Anotação";
+    document.getElementById("anotBtnCancelarEdicao").style.display = "none";
+  } else {
+    anotacaoEmEdicao.itens.push({
+      setor: anotacaoEmEdicao.setor,
+      texto: texto,
+      foto: fotoRascunhoAnotacao || "",
+      hora: horaAtual
+    });
+  }
+
+  input.value = "";
+  window.removerFotoRascunhoAnotacao();
+  input.focus();
+  renderizarItensRascunhoAnotacao();
+};
+
+window.editarItemRascunhoAnotacao = function (idx) {
+  const item = anotacaoEmEdicao.itens[idx];
+  if (!item) return;
+  indiceItemEditando = idx;
+  if (item.setor) {
+    anotacaoEmEdicao.setor = item.setor;
+    document.getElementById("anotSetorSelecionadoTxt").innerText = item.setor;
+  }
+  const input = document.getElementById("anotTextoInput");
+  input.value = item.texto || "";
+  input.focus();
+
+  if (item.foto) {
+    fotoRascunhoAnotacao = item.foto;
+    const previewBox = document.getElementById("anotPreviewFotoBox");
+    const previewImg = document.getElementById("anotPreviewFotoImg");
+    if (previewImg) previewImg.src = item.foto;
+    if (previewBox) previewBox.style.display = "flex";
+  } else {
+    window.removerFotoRascunhoAnotacao();
+  }
+
+  document.getElementById("anotBtnAcrescentar").innerText = "💾 Salvar Edição";
+  document.getElementById("anotBtnCancelarEdicao").style.display = "inline-block";
+};
+
+window.cancelarEdicaoItemAnotacao = function () {
+  indiceItemEditando = -1;
+  document.getElementById("anotTextoInput").value = "";
+  window.removerFotoRascunhoAnotacao();
+  document.getElementById("anotBtnAcrescentar").innerText = "➕ Acrescentar Anotação";
+  document.getElementById("anotBtnCancelarEdicao").style.display = "none";
+};
+
+window.excluirItemRascunhoAnotacao = function (idx) {
+  if (!confirm("Excluir esta observação?")) return;
+  anotacaoEmEdicao.itens.splice(idx, 1);
+  if (indiceItemEditando === idx) window.cancelarEdicaoItemAnotacao();
+  renderizarItensRascunhoAnotacao();
+};
+
+function renderizarItensRascunhoAnotacao() {
+  const listaEl = document.getElementById("anotListaItensRascunho");
+  const qtdEl = document.getElementById("anotQtdItens");
+  if (!listaEl || !anotacaoEmEdicao) return;
+
+  qtdEl.innerText = anotacaoEmEdicao.itens.length;
+
+  if (!anotacaoEmEdicao.itens.length) {
+    listaEl.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b; font-size:0.85rem; text-align:center;">
+      Nenhuma observação adicionada ainda. Digite acima e clique em <strong>➕ Acrescentar Anotação</strong>.
+    </div>`;
+    return;
+  }
+
+  listaEl.innerHTML = anotacaoEmEdicao.itens.map((it, idx) => `
+    <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:4px solid #0f2942; border-radius:8px; padding:10px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+      <div style="flex:1;">
+        <div style="font-size:0.95rem; font-weight:800; color:#0f2942; margin-bottom:4px;">📍 ${(it.setor || anotacaoEmEdicao.setor || "").toUpperCase()} <span style="font-size:0.78rem; font-weight:600; color:#64748b;">• ${it.hora || ""} ${it.editadoEm ? `(editado ${it.editadoEm})` : ""}</span></div>
+        ${it.texto ? `<div style="font-size:1rem; color:#1e293b; white-space:pre-wrap; line-height:1.4;">${it.texto}</div>` : ""}
+        ${it.foto ? `<img src="${it.foto}" onclick="window.open('${it.foto}', '_blank')" style="margin-top:8px; width:110px; height:110px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1; cursor:pointer;">` : ""}
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button type="button" onclick="editarItemRascunhoAnotacao(${idx})" title="Editar observação" style="background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:0.9rem;">✏️</button>
+        <button type="button" onclick="excluirItemRascunhoAnotacao(${idx})" title="Excluir observação" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:0.9rem;">🗑️</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.finalizarRelatorioAnotacao = function () {
+  const textoPendente = (document.getElementById("anotTextoInput").value || "").trim();
+  if (textoPendente || fotoRascunhoAnotacao) {
+    window.acrescentarItemAnotacao();
+  }
+
+  if (!anotacaoEmEdicao || !anotacaoEmEdicao.itens.length) {
+    alert("Acrescente pelo menos uma observação antes de finalizar o relatório.");
+    return;
+  }
+
+  anotacaoEmEdicao.atualizadoEm = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+  const lista = obterRelatoriosAnotacoes();
+  const idxExistente = lista.findIndex(r => r.id === anotacaoEmEdicao.id);
+  if (idxExistente >= 0) {
+    lista[idxExistente] = anotacaoEmEdicao;
+  } else {
+    lista.unshift(anotacaoEmEdicao);
+  }
+
+  salvarRelatoriosAnotacoes(lista);
+  anotacaoEmEdicao = null;
+  window.abrirRelatorioAnotacoes();
+};
+
+window.abrirRelatorioAnotacoes = function () {
+  renderizarListaRelatoriosAnotacoes();
+  window.mostrarEtapaChecklist("ckTelaRelatorioAnotacoes");
+};
+
+function renderizarListaRelatoriosAnotacoes() {
+  const container = document.getElementById("anotListaRelatoriosSalvos");
+  if (!container) return;
+
+  const lista = obterRelatoriosAnotacoes();
+  if (!lista.length) {
+    container.innerHTML = `<div style="padding:16px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b; text-align:center;">
+      Nenhum relatório de anotação registrado ainda. Clique em <strong>➕ Nova Anotação</strong> para começar.
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = lista.map(rel => {
+    const setoresUnicos = [...new Set((rel.itens || []).map(i => (i.setor || rel.setor || "").toUpperCase()).filter(Boolean))].join(", ");
+    const itensHtml = (rel.itens || []).map((it, idx) => `
+      <div style="padding:10px 0; border-bottom:1px solid #e2e8f0;">
+        <div style="font-size:1.05rem; font-weight:800; color:#0f2942; text-transform:uppercase; margin-bottom:4px;">
+          ${idx + 1}. 📍 ${(it.setor || rel.setor || "GERAL").toUpperCase()}
+          <span style="color:#64748b; font-size:0.8rem; font-weight:600; text-transform:none;">(${it.hora || ""})</span>
+        </div>
+        ${it.texto ? `<div style="font-size:1.02rem; color:#1e293b; line-height:1.45; white-space:pre-wrap; padding-left:4px;">${it.texto}</div>` : ""}
+        ${it.foto ? `<img src="${it.foto}" onclick="window.open('${it.foto}', '_blank')" style="margin-top:8px; width:140px; height:140px; object-fit:cover; border-radius:8px; border:1.5px solid #cbd5e1; cursor:pointer; display:block;">` : ""}
+      </div>
+    `).join("");
+
+    return `
+      <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:5px solid #0f2942; border-radius:10px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px solid #f1f5f9;">
+          <div>
+            <div style="font-weight:900; color:#0f2942; font-size:1.12rem; text-transform:uppercase;">📍 ${setoresUnicos || "GERAL"}</div>
+            <div style="font-size:0.82rem; color:#64748b; margin-top:2px;">Por: <strong>${rel.autor || "Usuário"}</strong> • ${rel.data || ""} às ${rel.hora || ""}</div>
+          </div>
+          <button type="button" onclick="editarRelatorioAnotacaoSalvo('${rel.id}')" title="Editar, excluir, gerar PDF ou compartilhar" style="background:#eff6ff; border:1.5px solid #2563eb; color:#1d4ed8; border-radius:8px; padding:7px 11px; font-weight:700; cursor:pointer; font-size:0.88rem; display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+            ✏️ Editar / PDF
+          </button>
+        </div>
+
+        <div style="margin-bottom:12px;">${itensHtml}</div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" onclick="gerarPdfAnotacao('${rel.id}', false)" style="flex:1; background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; padding:8px; border-radius:8px; font-weight:700; font-size:0.84rem; cursor:pointer;">📄 PDF</button>
+          <button type="button" onclick="gerarPdfAnotacao('${rel.id}', true)" style="flex:1; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; padding:8px; border-radius:8px; font-weight:700; font-size:0.84rem; cursor:pointer;">📤 Compartilhar</button>
+          <button type="button" onclick="excluirRelatorioAnotacao('${rel.id}')" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:8px 12px; border-radius:8px; font-weight:700; font-size:0.84rem; cursor:pointer;">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.editarRelatorioAnotacaoSalvo = function (id) {
+  const lista = obterRelatoriosAnotacoes();
+  const rel = lista.find(r => r.id === id);
+  if (!rel) return;
+  window.iniciarNovaAnotacao(rel);
+};
+
+window.excluirRelatorioAnotacao = function (id) {
+  if (!confirm("Deseja realmente excluir este relatório de anotações?")) return;
+  const lista = obterRelatoriosAnotacoes().filter(r => r.id !== id);
+  salvarRelatoriosAnotacoes(lista);
+  renderizarListaRelatoriosAnotacoes();
+};
+
+window.gerarPdfAnotacao = async function (id, compartilhar = false) {
+  const lista = obterRelatoriosAnotacoes();
+  const rel = lista.find(r => r.id === id);
+  if (!rel) return;
+
+  if (typeof garantirBibliotecasPdf === "function") {
+    await garantirBibliotecasPdf();
+  }
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p", "mm", "a4");
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(15);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text("Relatório de Anotações Operacionais", 10, 14);
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(10);
+  pdf.setTextColor(71, 85, 105);
+  pdf.text(`Responsável: ${rel.autor || "Usuário"} | Data: ${rel.data || ""} às ${rel.hora || ""}`, 10, 20);
+
+  let y = 28;
+  const itens = rel.itens || [];
+
+  for (let i = 0; i < itens.length; i++) {
+    const it = itens[i];
+    const setorNome = (it.setor || rel.setor || "GERAL").toUpperCase();
+
+    if (y > 265) {
+      pdf.addPage();
+      y = 15;
+    }
+
+    // Nome do Setor em destaque, negrito e letra maior
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(13);
+    pdf.setTextColor(15, 41, 66);
+    pdf.text(`${i + 1}. SETOR: ${setorNome} (${it.hora || ""})`, 10, y);
+    y += 6;
+
+    // Anotação digitada começando na linha de baixo com letra maior
+    if (it.texto) {
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(11.5);
+      pdf.setTextColor(30, 41, 59);
+      const linhasTexto = pdf.splitTextToSize(it.texto, 188);
+      for (const linha of linhasTexto) {
+        if (y > 278) {
+          pdf.addPage();
+          y = 15;
+        }
+        pdf.text(linha, 12, y);
+        y += 5.5;
+      }
+    }
+
+    // Se houver foto anexada na anotação, insere logo abaixo
+    if (it.foto && it.foto.startsWith("data:image")) {
+      if (y > 215) {
+        pdf.addPage();
+        y = 15;
+      }
+      try {
+        pdf.addImage(it.foto, "JPEG", 12, y + 1, 55, 55);
+        y += 60;
+      } catch (_) {}
+    }
+
+    y += 4;
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(10, y - 2, 200, y - 2);
+    y += 3;
+  }
+
+  const nomeArquivo = `anotacoes_${(rel.data || "relatorio").replace(/\//g, "-")}.pdf`;
+  if (compartilhar) {
+    const blob = pdf.output("blob");
+    const file = new File([blob], nomeArquivo, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: "Relatório de Anotações",
+        text: "Segue o relatório de anotações em PDF."
+      });
+      return;
+    }
+  }
+  pdf.save(nomeArquivo);
+};
+
 
 window.iniciarNovaAnotacao = function (relatorioExistente = null) {
   indiceItemEditando = -1;
