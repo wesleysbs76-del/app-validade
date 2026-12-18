@@ -996,7 +996,17 @@
   <span>📤 Compartilhar PDF</span>
 </button>
 </div>
-                
+         <div id="barraFiltroSetoresRelatorio" class="no-print" style="margin: 10px 0 12px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+    <strong style="font-size: 0.85rem; color: #1e293b;">📍 Filtrar setores no relatório:</strong>
+    <div style="display: flex; gap: 10px;">
+      <button type="button" onclick="alternarTodosSetoresRelatorio(true)" style="background: none; border: none; color: #2563eb; font-weight: 700; font-size: 0.8rem; cursor: pointer;">Marcar todos</button>
+      <button type="button" onclick="alternarTodosSetoresRelatorio(false)" style="background: none; border: none; color: #64748b; font-weight: 700; font-size: 0.8rem; cursor: pointer;">Limpar</button>
+    </div>
+  </div>
+  <div id="listaCheckboxesSetoresRelatorio" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+</div>
+       
 
                 <div class="relatorio-cabecalho">
                     <h3>Relatório de Produtos Próximos do Vencimento</h3>
@@ -2095,10 +2105,63 @@ function atualizarFaixaVenceAmanha() {
   }
   return grupos;
 }
+let setoresSelecionadosRelatorio = null;
+
+function atualizarCheckboxesSetoresRelatorio(itensBrutos) {
+  const container = document.getElementById("listaCheckboxesSetoresRelatorio");
+  if (!container) return;
+
+  const setoresUnicos = [...new Set(
+    itensBrutos.map(reg => (reg.departamento || "Sem setor").trim().toUpperCase())
+  )].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  if (setoresSelecionadosRelatorio === null) {
+    setoresSelecionadosRelatorio = new Set(setoresUnicos);
+  }
+
+  container.innerHTML = setoresUnicos.map(setor => {
+    const marcado = setoresSelecionadosRelatorio.has(setor);
+    return `
+      <label style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 8px; border: 1px solid ${marcado ? '#2563eb' : '#cbd5e1'}; background: ${marcado ? '#eff6ff' : '#ffffff'}; color: ${marcado ? '#1d4ed8' : '#334155'}; font-size: 0.82rem; font-weight: 700; cursor: pointer; user-select: none;">
+        <input type="checkbox" value="${setor}" ${marcado ? "checked" : ""} onchange="alternarSetorRelatorio('${setor}', this.checked)" style="accent-color: #2563eb; cursor: pointer;">
+        <span>${setor}</span>
+      </label>
+    `;
+  }).join("");
+}
+
+function alternarSetorRelatorio(setor, marcado) {
+  if (!setoresSelecionadosRelatorio) setoresSelecionadosRelatorio = new Set();
+  if (marcado) {
+    setoresSelecionadosRelatorio.add(setor);
+  } else {
+    setoresSelecionadosRelatorio.delete(setor);
+  }
+  renderizarRelatorio();
+}
+
+function alternarTodosSetoresRelatorio(marcarTodos) {
+  const itensBrutos = obterItensRelatorio();
+  const setoresUnicos = [...new Set(
+    itensBrutos.map(reg => (reg.departamento || "Sem setor").trim().toUpperCase())
+  )];
+  setoresSelecionadosRelatorio = marcarTodos ? new Set(setoresUnicos) : new Set();
+  renderizarRelatorio();
+}
+
+function obterItensRelatorioFiltrados() {
+  const itensBrutos = obterItensRelatorio();
+  atualizarCheckboxesSetoresRelatorio(itensBrutos);
+  if (!setoresSelecionadosRelatorio) return itensBrutos;
+  return itensBrutos.filter(reg => {
+    const setor = (reg.departamento || "Sem setor").trim().toUpperCase();
+    return setoresSelecionadosRelatorio.has(setor);
+  });
+}
 
 function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
-  const itens = obterItensRelatorio();
+  const itens = obterItensRelatorioFiltrados();
   const tbody = document.getElementById("corpoRelatorio");
   tbody.innerHTML = "";
 
@@ -2189,7 +2252,7 @@ async function garantirBibliotecasPdf() {
     async function gerarArquivoPdfRelatorio() {
           await garantirBibliotecasPdf();
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
-  const itens = obterItensRelatorio();
+  const itens = obterItensRelatorioFiltrados();
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF("p", "mm", "a4");
 
