@@ -4675,14 +4675,13 @@ window.apagarPendenciaAdmin = function (vistoriaId, itemId) {
   // 3. Atualiza a lista na tela na hora
   renderizarListaRetorno();
 };
-
-
     window.trocarLojaAtiva = function (novaLojaId) {
-        if (!perfilAtual) return;
-        perfilAtual.lojaId = novaLojaId;
-        renderizarMenuSuperControl();
-        conectarEscutaValidades();
-    };
+  if (!perfilAtual) return;
+  perfilAtual.lojaId = novaLojaId;
+  renderizarMenuSuperControl();
+  conectarEscutaValidades();
+  conectarEscutaVistorias();
+};
 
     function conectarEscutaValidades() {
         if (cancelarEscuta) cancelarEscuta();
@@ -4718,6 +4717,62 @@ window.apagarPendenciaAdmin = function (vistoriaId, itemId) {
             verificarHorarioNotificacao();
         });
     }
+let cancelarEscutaVistorias = null;
+let ignorarSincVistorias = false;
+let idsVistoriasNuvem = new Set();
+
+const _setItemOriginal = localStorage.setItem.bind(localStorage);
+localStorage.setItem = function(chave, valor) {
+  _setItemOriginal(chave, valor);
+
+  if (chave === "supercontrol_vistorias_concluidas" && !ignorarSincVistorias) {
+    sincronizarVistoriasParaNuvem(valor);
+  }
+};
+
+async function sincronizarVistoriasParaNuvem(jsonStr) {
+  if (!perfilAtual || !perfilAtual.lojaId) return;
+  try {
+    const listaAtual = JSON.parse(jsonStr || "[]");
+    const idsAtuais = new Set(listaAtual.map((v) => String(v.id)));
+
+    for (const vis of listaAtual) {
+      if (vis && vis.id) {
+        await setDoc(doc(db, "lojas", perfilAtual.lojaId, "vistorias", String(vis.id)), vis);
+      }
+    }
+
+    const { deleteDoc } = await import(base + "firebase-firestore.js");
+    for (const idAntigo of idsVistoriasNuvem) {
+      if (!idsAtuais.has(idAntigo)) {
+        await deleteDoc(doc(db, "lojas", perfilAtual.lojaId, "vistorias", idAntigo));
+      }
+    }
+    idsVistoriasNuvem = idsAtuais;
+  } catch (e) {
+    console.error("Erro ao sincronizar vistorias com a nuvem:", e);
+  }
+}
+
+function conectarEscutaVistorias() {
+  if (cancelarEscutaVistorias) cancelarEscutaVistorias();
+  if (!perfilAtual || !perfilAtual.lojaId) return;
+
+  const qVistorias = query(collection(db, "lojas", perfilAtual.lojaId, "vistorias"));
+  cancelarEscutaVistorias = onSnapshot(qVistorias, (snap) => {
+    const listaNuvem = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    listaNuvem.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+
+    idsVistoriasNuvem = new Set(listaNuvem.map((v) => String(v.id)));
+    ignorarSincVistorias = true;
+    localStorage.setItem("supercontrol_vistorias_concluidas", JSON.stringify(listaNuvem));
+    ignorarSincVistorias = false;
+
+    if (typeof renderizarListaRetorno === "function") {
+      renderizarListaRetorno();
+    }
+  });
+}
 
     function renderizarMenuSuperControl() {
         const ehAdmin = perfilAtual.papel === "admin";
@@ -4917,6 +4972,7 @@ window.salvarPermissoesUsuario = async function () {
 
         renderizarMenuSuperControl();
         conectarEscutaValidades();
+        conectarEscutaVistorias();
         if (typeof window.inicializarAssistenteControl === "function") window.inicializarAssistenteControl();
 
     }
