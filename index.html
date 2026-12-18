@@ -1020,7 +1020,6 @@
                             <th>Validade</th>
                             <th>Produto</th>
                             <th>Código</th>
-                            <th>Depto</th>
                         </tr>
                     </thead>
                 <tbody id="corpoRelatorio"></tbody>
@@ -2277,7 +2276,7 @@ function renderizarRelatorio() {
   if (!itens.length) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = 4;
     td.innerText = "Nenhum item nesse período e departamento.";
     tr.appendChild(td);
     tbody.appendChild(tr);
@@ -2288,8 +2287,8 @@ function renderizarRelatorio() {
     for (const setor of setoresOrdenados) {
       const trSetor = document.createElement("tr");
       const tdSetor = document.createElement("td");
-      tdSetor.colSpan = 5;
-      tdSetor.style.cssText = "background:#e2e8f0; color:#0f172a; font-weight:800; padding:7px 8px; text-transform:uppercase; font-size:11pt;";
+      tdSetor.colSpan = 4;
+      tdSetor.style.cssText = "background:#e2e8f0; color:#0f172a; font-weight:800; padding:7px 8px; text-transform:uppercase; font-size:14pt;";
       tdSetor.innerText = `📍 SETOR: ${setor} (${gruposPorSetor[setor].length})`;
       trSetor.appendChild(tdSetor);
       tbody.appendChild(trSetor);
@@ -2297,6 +2296,7 @@ function renderizarRelatorio() {
       for (const reg of gruposPorSetor[setor]) {
         const diff = diferencaDias(reg.data, hoje);
         const tr = document.createElement("tr");
+        tr.style.fontSize = "13pt";
         if (diff < 0) tr.className = "linha-vencida";
 
         const tdOk = document.createElement("td");
@@ -2313,10 +2313,7 @@ function renderizarRelatorio() {
         const tdCod = document.createElement("td");
         tdCod.innerText = reg.codigo || reg.codigoInterno || "";
 
-        const tdDepto = document.createElement("td");
-        tdDepto.innerText = setor;
-
-        tr.append(tdOk, tdData, tdDesc, tdCod, tdDepto);
+        tr.append(tdOk, tdData, tdDesc, tdCod,);
         tbody.appendChild(tr);
       }
     }
@@ -2365,23 +2362,23 @@ async function garantirBibliotecasPdf() {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF("p", "mm", "a4");
 
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(14);
+   pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(16);
   pdf.setTextColor(15, 23, 42);
-  pdf.text("Relatório de Produtos Próximos do Vencimento", 10, 14);
+  pdf.text("Relatório de Produtos Próximos do Vencimento", 6, 13);
 
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9.5);
+  pdf.setFontSize(11);
   pdf.setTextColor(71, 85, 105);
   pdf.text(
     `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Depto: ${nomeDepto} | Emitido em ${isoParaBr(hoje)} (${itens.length} item(ns))`,
-    10,
-    20
+    6,
+    19
   );
 
   const linhasTabela = [];
   if (!itens.length) {
-    linhasTabela.push([{ content: "Nenhum item nesse período e departamento.", colSpan: 5, styles: { halign: "center" } }]);
+    linhasTabela.push([{ content: "Nenhum item nesse período e departamento.", colSpan: 4, styles: { halign: "center" } }]);
   } else {
     const gruposPorSetor = agruparItensPorSetor(itens);
     const setoresOrdenados = Object.keys(gruposPorSetor).sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -2390,8 +2387,8 @@ async function garantirBibliotecasPdf() {
       linhasTabela.push([
         {
           content: `SETOR: ${setor} (${gruposPorSetor[setor].length})`,
-          colSpan: 5,
-          styles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 10 }
+          colSpan: 4,
+          styles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 13.5, cellPadding: 3 }
         }
       ]);
 
@@ -2402,27 +2399,25 @@ async function garantirBibliotecasPdf() {
           "[  ]",
           isoParaBr(reg.data) + tag,
           reg.descricao || "",
-          reg.codigo || reg.codigoInterno || "",
-          setor
+          reg.codigo || reg.codigoInterno || ""
         ]);
       }
     }
   }
 
   pdf.autoTable({
-    startY: 25,
-    margin: { left: 10, right: 10, top: 12, bottom: 12 },
-    head: [["Ok", "Validade", "Produto", "Código", "Depto"]],
+    startY: 24,
+    margin: { left: 6, right: 6, top: 10, bottom: 10 },
+    head: [["Ok", "Validade", "Produto", "Código"]],
     body: linhasTabela,
     theme: "grid",
-    styles: { font: "helvetica", fontSize: 9.5, cellPadding: 2.5, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
-    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 10 },
+    styles: { font: "helvetica", fontSize: 12.5, cellPadding: 3, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.25 },
+    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 13 },
     columnStyles: {
-      0: { cellWidth: 12, halign: "center" },
-      1: { cellWidth: 34 },
+      0: { cellWidth: 14, halign: "center" },
+      1: { cellWidth: 44 },
       2: { cellWidth: "auto" },
-      3: { cellWidth: 34 },
-      4: { cellWidth: 26 }
+      3: { cellWidth: 42 }
     }
   });
 
@@ -4920,8 +4915,27 @@ window.removerFotoRascunhoAnotacao = function () {
   if (previewImg) previewImg.src = "";
   if (previewBox) previewBox.style.display = "none";
 };
+let escutaAnotacoesAtiva = false;
+
+function iniciarEscutaAnotacoesNuvem() {
+  if (escutaAnotacoesAtiva || typeof db === "undefined" || typeof perfilAtual === "undefined" || !perfilAtual) return;
+  escutaAnotacoesAtiva = true;
+  const lojaId = perfilAtual.lojaId || "loja_principal";
+  const refDoc = doc(db, "lojas", lojaId, "checklist_dados", "anotacoes");
+
+  onSnapshot(refDoc, (snap) => {
+    if (snap.exists() && Array.isArray(snap.data().lista)) {
+      localStorage.setItem(CHAVE_RELATORIOS_ANOTACOES, JSON.stringify(snap.data().lista));
+      const telaRel = document.getElementById("ckTelaRelatorioAnotacoes");
+      if (telaRel && telaRel.style.display !== "none") {
+        renderizarListaRelatoriosAnotacoes();
+      }
+    }
+  }, (err) => console.warn("Erro escuta anotações:", err));
+}
 
 function obterRelatoriosAnotacoes() {
+  iniciarEscutaAnotacoesNuvem();
   try {
     return JSON.parse(localStorage.getItem(CHAVE_RELATORIOS_ANOTACOES) || "[]");
   } catch (_) {
@@ -4929,10 +4943,16 @@ function obterRelatoriosAnotacoes() {
   }
 }
 
-function salvarRelatoriosAnotacoes(lista) {
+async function salvarRelatoriosAnotacoes(lista) {
   localStorage.setItem(CHAVE_RELATORIOS_ANOTACOES, JSON.stringify(lista));
-  if (typeof salvarColecaoNuvem === "function") {
-    try { salvarColecaoNuvem("anotacoes", lista); } catch (_) {}
+  if (typeof db !== "undefined" && typeof perfilAtual !== "undefined" && perfilAtual) {
+    try {
+      const lojaId = perfilAtual.lojaId || "loja_principal";
+      const refDoc = doc(db, "lojas", lojaId, "checklist_dados", "anotacoes");
+      await setDoc(refDoc, { lista: lista, atualizadoEm: Date.now() }, { merge: true });
+    } catch (e) {
+      console.error("Erro ao salvar anotações na nuvem:", e);
+    }
   }
 }
 
@@ -5216,51 +5236,52 @@ window.gerarPdfAnotacao = async function (id, compartilhar = false) {
   const pdf = new jsPDF("p", "mm", "a4");
 
   pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(15);
+  pdf.setFontSize(18);
   pdf.setTextColor(15, 23, 42);
-  pdf.text("Relatório de Anotações Operacionais", 10, 14);
+  pdf.text("Relatório de Anotações Operacionais", 10, 15);
 
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(10);
+  pdf.setFontSize(12);
   pdf.setTextColor(71, 85, 105);
-  pdf.text(`Responsável: ${rel.autor || "Usuário"} | Data: ${rel.data || ""} às ${rel.hora || ""}`, 10, 20);
+  pdf.text(`Responsável: ${rel.autor || "Usuário"} | Data: ${rel.data || ""} às ${rel.hora || ""}`, 10, 22);
 
-  let y = 28;
+  let y = 31;
   const itens = rel.itens || [];
 
   for (let i = 0; i < itens.length; i++) {
     const it = itens[i];
     const setorNome = (it.setor || rel.setor || "GERAL").toUpperCase();
 
-    if (y > 265) {
+    if (y > 260) {
       pdf.addPage();
-      y = 15;
+      y = 16;
     }
 
-    // Nome do Setor em destaque, negrito e letra maior
+    // Nome do Setor bem grande e em negrito
     pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(13);
+    pdf.setFontSize(16);
     pdf.setTextColor(15, 41, 66);
     pdf.text(`${i + 1}. SETOR: ${setorNome} (${it.hora || ""})`, 10, y);
-    y += 6;
+    y += 7;
 
-    // Anotação digitada começando na linha de baixo com letra maior
+    // Anotação digitada começando na linha de baixo com letra grande
     if (it.texto) {
       pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(11.5);
+      pdf.setFontSize(14);
       pdf.setTextColor(30, 41, 59);
       const linhasTexto = pdf.splitTextToSize(it.texto, 188);
       for (const linha of linhasTexto) {
-        if (y > 278) {
+        if (y > 276) {
           pdf.addPage();
-          y = 15;
+          y = 16;
         }
         pdf.text(linha, 12, y);
-        y += 5.5;
+        y += 6.8;
       }
     }
 
-    // Se houver foto anexada na anotação, insere logo abaixo
+
+      // Se houver foto anexada na anotação, insere logo abaixo
     if (it.foto && it.foto.startsWith("data:image")) {
       if (y > 215) {
         pdf.addPage();
