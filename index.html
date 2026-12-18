@@ -1012,54 +1012,61 @@
                     <h3>Relatório de Produtos Próximos do Vencimento</h3>
                     <p id="subtituloRelatorio"></p>
                 </div>
-<div class="no-print" style="margin: 10px 0 12px 0; display: flex; flex-direction: column; gap: 8px;">
+<div class="no-print" style="margin: 10px 0 12px 0; display: flex; flex-direction: column; gap: 10px;">
   
   <!-- NOVO: Data de vencimento -->
-  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap;">🗓️ Data de vencimento:</strong>
-    <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 240px;">
+  <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
+    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap; align-self: center;">🗓️ Data de vencimento:</strong>
+    <div style="display: flex; align-items: flex-end; gap: 6px; flex: 1; min-width: 240px;">
       <div style="flex: 1; display: flex; flex-direction: column;">
         <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
         <input 
           type="date" 
-          id="filtroDataVencimentoInicio" 
-          onchange="renderizarRelatorio()"
+          id="filtroDataVencimentoInicio"
           style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
       </div>
       <div style="flex: 1; display: flex; flex-direction: column;">
         <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
         <input 
           type="date" 
-          id="filtroDataVencimentoFim" 
-          onchange="renderizarRelatorio()"
+          id="filtroDataVencimentoFim"
           style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
       </div>
+      <button 
+        type="button" 
+        onclick="filtrarPorVencimento()"
+        style="padding: 8px 14px; background-color: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap;">
+        Filtrar
+      </button>
     </div>
   </div>
 
   <!-- EXISTENTE: Data da coleta -->
-  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap;">📅 Data da coleta:</strong>
-    <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 240px;">
+  <div style="display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap;">
+    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap; align-self: center;">📅 Data da coleta:</strong>
+    <div style="display: flex; align-items: flex-end; gap: 6px; flex: 1; min-width: 240px;">
       <div style="flex: 1; display: flex; flex-direction: column;">
         <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
         <input 
           type="date" 
-          id="filtroDataColetaInicio" 
-          onchange="renderizarRelatorio()"
+          id="filtroDataColetaInicio"
           style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
       </div>
       <div style="flex: 1; display: flex; flex-direction: column;">
         <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
         <input 
           type="date" 
-          id="filtroDataColetaFim" 
-          onchange="renderizarRelatorio()"
+          id="filtroDataColetaFim"
           style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem;">
       </div>
+      <button 
+        type="button" 
+        onclick="filtrarPorColeta()"
+        style="padding: 8px 14px; background-color: #2563eb; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap;">
+        Filtrar
+      </button>
     </div>
   </div>
-
 
   <div style="display: flex; align-items: center; gap: 8px;">
     <label for="filtroBuscaNomeRelatorio" style="font-size: 0.9rem; font-weight: 700; color: #0f172a; white-space: nowrap;">Pesquisar produto</label>
