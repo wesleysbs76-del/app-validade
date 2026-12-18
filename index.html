@@ -1012,6 +1012,57 @@
                     <h3>Relatório de Produtos Próximos do Vencimento</h3>
                     <p id="subtituloRelatorio"></p>
                 </div>
+<div class="no-print" style="margin: 10px 0 12px 0; display: flex; flex-direction: column; gap: 8px;">
+  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+    <input
+      type="text"
+      id="filtroBuscaNomeRelatorio"
+      oninput="renderizarRelatorio()"
+      placeholder="🔍 Pesquisar produto pelo nome ou código..."
+      style="flex: 2; min-width: 190px; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem; outline: none;"
+    >
+    <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 210px;">
+      <label for="filtroDataColetaRelatorio" style="font-size: 0.85rem; font-weight: 700; color: #1e293b; white-space: nowrap;">📅 Coleta:</label>
+      <input
+        type="date"
+        id="filtroDataColetaRelatorio"
+        onchange="renderizarRelatorio()"
+        style="flex: 1; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.92rem; color: #0f172a; background: #fff;"
+      >
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+    <button
+      type="button"
+      onclick="definirDataColetaRelatorio('hoje')"
+      style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+    >
+      Coleta de Hoje
+    </button>
+    <button
+      type="button"
+      onclick="definirDataColetaRelatorio('ontem')"
+      style="background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+    >
+      Ontem
+    </button>
+    <button
+      type="button"
+      onclick="definirDataColetaRelatorio('todas')"
+      style="background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+    >
+      Todas as datas
+    </button>
+    <button
+      type="button"
+      onclick="limparFiltrosTextoDataRelatorio()"
+      style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+    >
+      Limpar
+    </button>
+  </div>
+</div>
 
                 <table class="tabela-relatorio">
                     <thead>
@@ -2257,15 +2308,89 @@ function alternarTodosSetoresRelatorio(marcarTodos) {
   renderizarRelatorio();
 }
 
+let dataColetaRelatorioInicializada = false;
+
+function obterDataLocalIso(deslocamentoDias = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + deslocamentoDias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function extrairDataColetaIso(reg) {
+  const bruto = reg.dataColeta || reg.dataCadastro || reg.dataRegistro || reg.criadoEm || reg.createdAt || reg.timestamp || "";
+  if (!bruto) return "";
+  if (typeof bruto === "number") {
+    const d = new Date(bruto);
+    return isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  const str = String(bruto).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+  const brMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (brMatch) return `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function definirDataColetaRelatorio(modo) {
+  const inputData = document.getElementById("filtroDataColetaRelatorio");
+  if (!inputData) return;
+  dataColetaRelatorioInicializada = true;
+  if (modo === "hoje") inputData.value = obterDataLocalIso(0);
+  else if (modo === "ontem") inputData.value = obterDataLocalIso(-1);
+  else inputData.value = "";
+  renderizarRelatorio();
+}
+
+function limparFiltrosTextoDataRelatorio() {
+  const inputNome = document.getElementById("filtroBuscaNomeRelatorio");
+  if (inputNome) inputNome.value = "";
+  definirDataColetaRelatorio("hoje");
+}
+
 function obterItensRelatorioFiltrados() {
+  const hojeIso = obterDataLocalIso(0);
+  const inputData = document.getElementById("filtroDataColetaRelatorio");
+  if (inputData && !dataColetaRelatorioInicializada) {
+    inputData.value = hojeIso;
+    dataColetaRelatorioInicializada = true;
+  }
+
+  const dataColetaFiltro = (inputData?.value || "").trim();
+  const termoRaw = (document.getElementById("filtroBuscaNomeRelatorio")?.value || "").trim();
+  const termo = termoRaw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
   const itensBrutos = obterItensRelatorio();
-  atualizarCheckboxesSetoresRelatorio(itensBrutos);
-  if (!setoresSelecionadosRelatorio) return itensBrutos;
-  return itensBrutos.filter(reg => {
+  let alterouDataColeta = false;
+  for (const reg of itensBrutos) {
+    if (!extrairDataColetaIso(reg)) {
+      reg.dataColeta = hojeIso;
+      alterouDataColeta = true;
+    }
+  }
+  if (alterouDataColeta && typeof salvarRegistrosLocal === "function") {
+    try { salvarRegistrosLocal(); } catch (_) {}
+  }
+
+  const itensPorData = dataColetaFiltro
+    ? itensBrutos.filter(reg => extrairDataColetaIso(reg) === dataColetaFiltro)
+    : itensBrutos;
+
+  atualizarCheckboxesSetoresRelatorio(itensPorData);
+
+  return itensPorData.filter(reg => {
     const setor = (reg.departamento || "Sem setor").trim().toUpperCase();
-    return setoresSelecionadosRelatorio.has(setor);
+    if (setoresSelecionadosRelatorio && !setoresSelecionadosRelatorio.has(setor)) return false;
+
+    if (termo) {
+      const desc = (reg.descricao || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const cod = String(reg.codigo || reg.codigoInterno || "").toLowerCase();
+      if (!desc.includes(termo) && !cod.includes(termo)) return false;
+    }
+
+    return true;
   });
 }
+
 
 function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
@@ -2435,7 +2560,7 @@ async function garantirBibliotecasPdf() {
       0: { cellWidth: 11, halign: "center" },
       1: { cellWidth: 28, halign: "center" },
       2: { cellWidth: "auto" },
-      3: { cellWidth: 36, halign: "right" }
+      3: { cellWidth: 43, halign: "right" }
     }
   });
 
