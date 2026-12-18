@@ -1192,8 +1192,8 @@
       <button type="button" id="ckBtnFotoGaleria" class="ck-btn-opcao" onclick="abrirCameraOuGaleria(false)">🖼️ Galeria</button>
       <button type="button" id="ckBtnFotoNao" class="ck-btn-opcao selecionado-nao" onclick="escolherOpcaoFoto(false)">✖️ Não</button>
     </div>
-    <input type="file" id="ckInputFoto" accept="image/*" capture="environment" style="display: none;">
-    <input type="file" id="ckInputGaleria" accept="image/jpeg, image/png, image/webp" style="display: none;">
+    <input type="file" id="ckInputFoto" accept="image/*" capture="environment" onchange="window.processarFotoTarefa(event)" style="display: none;">
+<input type="file" id="ckInputGaleria" accept="image/jpeg, image/png, image/webp" onchange="window.processarFotoTarefa(event)" style="display: none;">
     <img id="ckPreviewFoto" class="ck-preview-foto" style="display: none;" alt="Prévia da foto">
   </div>
 
