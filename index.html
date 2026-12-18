@@ -1013,56 +1013,42 @@
                     <p id="subtituloRelatorio"></p>
                 </div>
 <div class="no-print" style="margin: 10px 0 12px 0; display: flex; flex-direction: column; gap: 8px;">
-  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+    <strong style="font-size: 0.9rem; color: #0f172a; white-space: nowrap;">📅 Data da coleta</strong>
+    <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 240px;">
+      <div style="flex: 1; display: flex; flex-direction: column;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
+        <input
+          type="date"
+          id="filtroDataColetaInicio"
+          onchange="renderizarRelatorio()"
+          style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; color: #0f172a; background: #fff;"
+        >
+      </div>
+      <div style="flex: 1; display: flex; flex-direction: column;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
+        <input
+          type="date"
+          id="filtroDataColetaFim"
+          onchange="renderizarRelatorio()"
+          style="width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; color: #0f172a; background: #fff;"
+        >
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <label for="filtroBuscaNomeRelatorio" style="font-size: 0.9rem; font-weight: 700; color: #0f172a; white-space: nowrap;">Pesquisar produto</label>
     <input
       type="text"
       id="filtroBuscaNomeRelatorio"
       oninput="renderizarRelatorio()"
-      placeholder="🔍 Pesquisar produto pelo nome ou código..."
-      style="flex: 2; min-width: 190px; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.95rem; outline: none;"
+      placeholder="Digite o nome ou código..."
+      style="flex: 1; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; outline: none;"
     >
-    <div style="display: flex; align-items: center; gap: 6px; flex: 1; min-width: 210px;">
-      <label for="filtroDataColetaRelatorio" style="font-size: 0.85rem; font-weight: 700; color: #1e293b; white-space: nowrap;">📅 Coleta:</label>
-      <input
-        type="date"
-        id="filtroDataColetaRelatorio"
-        onchange="renderizarRelatorio()"
-        style="flex: 1; padding: 9px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 0.92rem; color: #0f172a; background: #fff;"
-      >
-    </div>
-  </div>
-
-  <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
-    <button
-      type="button"
-      onclick="definirDataColetaRelatorio('hoje')"
-      style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
-    >
-      Coleta de Hoje
-    </button>
-    <button
-      type="button"
-      onclick="definirDataColetaRelatorio('ontem')"
-      style="background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
-    >
-      Ontem
-    </button>
-    <button
-      type="button"
-      onclick="definirDataColetaRelatorio('todas')"
-      style="background: #f8fafc; border: 1px solid #cbd5e1; color: #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
-    >
-      Todas as datas
-    </button>
-    <button
-      type="button"
-      onclick="limparFiltrosTextoDataRelatorio()"
-      style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
-    >
-      Limpar
-    </button>
   </div>
 </div>
+
 
                 <table class="tabela-relatorio">
                     <thead>
@@ -2331,31 +2317,19 @@ function extrairDataColetaIso(reg) {
   return isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function definirDataColetaRelatorio(modo) {
-  const inputData = document.getElementById("filtroDataColetaRelatorio");
-  if (!inputData) return;
-  dataColetaRelatorioInicializada = true;
-  if (modo === "hoje") inputData.value = obterDataLocalIso(0);
-  else if (modo === "ontem") inputData.value = obterDataLocalIso(-1);
-  else inputData.value = "";
-  renderizarRelatorio();
-}
-
-function limparFiltrosTextoDataRelatorio() {
-  const inputNome = document.getElementById("filtroBuscaNomeRelatorio");
-  if (inputNome) inputNome.value = "";
-  definirDataColetaRelatorio("hoje");
-}
-
 function obterItensRelatorioFiltrados() {
   const hojeIso = obterDataLocalIso(0);
-  const inputData = document.getElementById("filtroDataColetaRelatorio");
-  if (inputData && !dataColetaRelatorioInicializada) {
-    inputData.value = hojeIso;
+  const inputInicio = document.getElementById("filtroDataColetaInicio");
+  const inputFim = document.getElementById("filtroDataColetaFim");
+
+  if (inputInicio && inputFim && !dataColetaRelatorioInicializada) {
+    inputInicio.value = hojeIso;
+    inputFim.value = hojeIso;
     dataColetaRelatorioInicializada = true;
   }
 
-  const dataColetaFiltro = (inputData?.value || "").trim();
+  const dataInicioFiltro = (inputInicio?.value || "").trim();
+  const dataFimFiltro = (inputFim?.value || "").trim();
   const termoRaw = (document.getElementById("filtroBuscaNomeRelatorio")?.value || "").trim();
   const termo = termoRaw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -2371,9 +2345,13 @@ function obterItensRelatorioFiltrados() {
     try { salvarRegistrosLocal(); } catch (_) {}
   }
 
-  const itensPorData = dataColetaFiltro
-    ? itensBrutos.filter(reg => extrairDataColetaIso(reg) === dataColetaFiltro)
-    : itensBrutos;
+  const itensPorData = itensBrutos.filter(reg => {
+    const dt = extrairDataColetaIso(reg);
+    if (!dt) return true;
+    if (dataInicioFiltro && dt < dataInicioFiltro) return false;
+    if (dataFimFiltro && dt > dataFimFiltro) return false;
+    return true;
+  });
 
   atualizarCheckboxesSetoresRelatorio(itensPorData);
 
