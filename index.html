@@ -700,7 +700,8 @@
          <script>
     [
       "unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js",
-      "unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"
+      "unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js",
+      "unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"
     ].forEach(u => {
       const s = document.createElement("script");
       s.src = "https://" + u;
@@ -2085,7 +2086,17 @@ function atualizarFaixaVenceAmanha() {
         return { hoje, inicio, fim, nomeDepto };
     }
 
-    function renderizarRelatorio() {
+    function agruparItensPorSetor(itens) {
+  const grupos = {};
+  for (const reg of itens) {
+    const setorNormalizado = (reg.departamento || "Sem setor").trim().toUpperCase();
+    if (!grupos[setorNormalizado]) grupos[setorNormalizado] = [];
+    grupos[setorNormalizado].push(reg);
+  }
+  return grupos;
+}
+
+function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
   const itens = obterItensRelatorio();
   const tbody = document.getElementById("corpoRelatorio");
@@ -2099,13 +2110,7 @@ function atualizarFaixaVenceAmanha() {
     tr.appendChild(td);
     tbody.appendChild(tr);
   } else {
-    const gruposPorSetor = {};
-    for (const reg of itens) {
-      const setor = (reg.departamento || "Sem setor").trim();
-      if (!gruposPorSetor[setor]) gruposPorSetor[setor] = [];
-      gruposPorSetor[setor].push(reg);
-    }
-
+    const gruposPorSetor = agruparItensPorSetor(itens);
     const setoresOrdenados = Object.keys(gruposPorSetor).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
     for (const setor of setoresOrdenados) {
@@ -2145,15 +2150,16 @@ function atualizarFaixaVenceAmanha() {
     }
   }
 
-       const elResumo = document.getElementById("resumoRelatorio");
-    if (elResumo) elResumo.innerText = `${itens.length} item(ns) de ${isoParaBr(inicio)} até ${isoParaBr(fim)} • ${nomeDepto}.`;
+  const elResumo = document.getElementById("resumoRelatorio");
+  if (elResumo) elResumo.innerText = `${itens.length} item(ns) de ${isoParaBr(inicio)} até ${isoParaBr(fim)} • ${nomeDepto}.`;
 
-    const textoMeta = `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Departamento: ${nomeDepto} | Emitido em ${isoParaBr(hoje)} (${itens.length} item(ns))`;
-    const elMeta = document.getElementById("relatorioMetaPrint");
-    if (elMeta) elMeta.innerText = textoMeta;
-    const elSub = document.getElementById("subtituloRelatorio");
-    if (elSub) elSub.innerText = textoMeta;
-    }
+  const textoMeta = `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Departamento: ${nomeDepto} | Emitido em ${isoParaBr(hoje)} (${itens.length} item(ns))`;
+  const elMeta = document.getElementById("relatorioMetaPrint");
+  if (elMeta) elMeta.innerText = textoMeta;
+  const elSub = document.getElementById("subtituloRelatorio");
+  if (elSub) elSub.innerText = textoMeta;
+}
+
 function alternarPreviewRelatorio() {
         const ativo = document.body.classList.toggle("modo-preview");
         const txt = document.getElementById("txtPreviewRelatorio");
@@ -2161,52 +2167,75 @@ function alternarPreviewRelatorio() {
     }
     function exportarRelatorioExcel() { if (typeof exportarExcelRelatorio === "function") exportarExcelRelatorio(); }
     async function gerarArquivoPdfRelatorio() {
-  renderizarRelatorio();
-  const painel = document.getElementById("painelRelatorioGerado");
-  const appConteudo = document.getElementById("appConteudo");
-  const estavaOcultoApp = appConteudo && appConteudo.classList.contains("hidden");
-  const estavaOcultoPainel = painel && painel.classList.contains("hidden");
+  const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
+  const itens = obterItensRelatorio();
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p", "mm", "a4");
 
-  if (estavaOcultoApp) appConteudo.classList.remove("hidden");
-  if (estavaOcultoPainel) painel.classList.remove("hidden");
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(14);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text("Relatório de Produtos Próximos do Vencimento", 10, 14);
 
-  const barraTopo = painel.querySelector(".relatorio-acoes-topo");
-  if (barraTopo) barraTopo.style.display = "none";
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(9.5);
+  pdf.setTextColor(71, 85, 105);
+  pdf.text(
+    `Período: ${isoParaBr(inicio)} até ${isoParaBr(fim)} | Depto: ${nomeDepto} | Emitido em ${isoParaBr(hoje)} (${itens.length} item(ns))`,
+    10,
+    20
+  );
 
-  try {
-    const canvas = await html2canvas(painel, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-    const imgData = canvas.toDataURL("image/jpeg", 0.95);
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF("p", "mm", "a4");
+  const linhasTabela = [];
+  if (!itens.length) {
+    linhasTabela.push([{ content: "Nenhum item nesse período e departamento.", colSpan: 5, styles: { halign: "center" } }]);
+  } else {
+    const gruposPorSetor = agruparItensPorSetor(itens);
+    const setoresOrdenados = Object.keys(gruposPorSetor).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 8;
-    const imgWidth = pageWidth - margin * 2;
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+    for (const setor of setoresOrdenados) {
+      linhasTabela.push([
+        {
+          content: `SETOR: ${setor} (${gruposPorSetor[setor].length})`,
+          colSpan: 5,
+          styles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 10 }
+        }
+      ]);
 
-    let heightLeft = imgHeight;
-    let position = margin;
-
-    pdf.addImage(imgData, "JPEG", margin, position, imgWidth, imgHeight);
-    heightLeft -= (pageHeight - margin * 2);
-
-    while (heightLeft > 0) {
-      position = heightLeft - imgHeight + margin;
-      pdf.addPage();
-      pdf.addImage(imgData, "JPEG", margin, position, imgWidth, imgHeight);
-      heightLeft -= (pageHeight - margin * 2);
+      for (const reg of gruposPorSetor[setor]) {
+        const diff = diferencaDias(reg.data, hoje);
+        const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : diff === 1 ? " (amanhã)" : "";
+        linhasTabela.push([
+          "[  ]",
+          isoParaBr(reg.data) + tag,
+          reg.descricao || "",
+          reg.codigo || reg.codigoInterno || "",
+          setor
+        ]);
+      }
     }
-
-    const { inicio, fim } = metadadosRelatorio();
-    const nomeArquivo = `validades_${inicio}_a_${fim}.pdf`;
-    const blob = pdf.output("blob");
-    return { pdf, blob, nomeArquivo };
-  } finally {
-    if (barraTopo) barraTopo.style.display = "";
-    if (estavaOcultoPainel) painel.classList.add("hidden");
-    if (estavaOcultoApp) appConteudo.classList.add("hidden");
   }
+
+  pdf.autoTable({
+    startY: 25,
+    margin: { left: 10, right: 10, top: 12, bottom: 12 },
+    head: [["Ok", "Validade", "Produto", "Código", "Depto"]],
+    body: linhasTabela,
+    theme: "grid",
+    styles: { font: "helvetica", fontSize: 9.5, cellPadding: 2.5, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+    headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: "bold", fontSize: 10 },
+    columnStyles: {
+      0: { cellWidth: 12, halign: "center" },
+      1: { cellWidth: 34 },
+      2: { cellWidth: "auto" },
+      3: { cellWidth: 34 },
+      4: { cellWidth: 26 }
+    }
+  });
+
+  const nomeArquivo = `validades_${inicio}_a_${fim}.pdf`;
+  const blob = pdf.output("blob");
+  return { pdf, blob, nomeArquivo };
 }
 
 async function exportarRelatorioPdf() {
