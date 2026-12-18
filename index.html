@@ -1053,19 +1053,110 @@
         <button type="button" class="ck-btn-voltar" onclick="fecharModuloChecklist()">← Voltar ao Menu Principal</button>
 
         <div class="ck-titulo-secao">Escolha qual checklist deseja acessar:</div>
-        <div class="ck-menu-lista">
-            <button type="button" class="ck-btn-grande destaque" onclick="abrirOpcoesVistoria()">
-                📋 Vistoria
-            </button>
-                        <button type="button" class="ck-btn-grande" style="border-color: #0f2942;" onclick="abrirRetornoVistoria()">
-                🔄 Retorno Vistoria
-            </button>
+            <div class="ck-menu-lista">
+      <button type="button" class="ck-btn-grande destaque" onclick="abrirOpcoesVistoria()">
+        📋 Vistoria
+      </button>
+
+      <button type="button" class="ck-btn-grande" style="border-color: #0f2942;" onclick="abrirRetornoChecklist('VISTORIA')">
+        🔄 Retorno Vistoria
+      </button>
+
       <button type="button" class="ck-btn-grande destaque" onclick="abrirInspecaoLoja()">
         🏪 Inspeção Loja
       </button>
 
-        </div>
+      <button type="button" class="ck-btn-grande" style="border-color: #0f2942;" onclick="abrirRetornoChecklist('INSPECAO')">
+        🔄 Retorno Inspeção
+      </button>
+
+      <button type="button" class="ck-btn-grande destaque" onclick="abrirMenuAnotacoes()">
+        📝 Anotações
+      </button>
+
+      <button type="button" class="ck-btn-grande" style="border-color: #0f2942;" onclick="abrirRelatorioAnotacoes()">
+        📋 Relatório Anotações
+      </button>
     </div>
+
+    
+    </div>
+  <!-- TELA ANOTAÇÕES 1: MENU DE ANOTAÇÕES -->
+  <div id="ckTelaAnotacoesMenu" class="ck-etapa" style="display: none;">
+    <div class="ck-header-bar">
+      <span>Checklist</span>
+      <span>Anotações</span>
+    </div>
+    <button type="button" class="ck-btn-voltar" onclick="voltarParaTela0()">← Voltar para Checklists</button>
+
+    <div class="ck-titulo-secao">O que você deseja fazer?</div>
+    <div class="ck-menu-lista">
+      <button type="button" class="ck-btn-grande destaque" onclick="iniciarNovaAnotacao()">
+        ➕ Fazer Anotação
+      </button>
+      <button type="button" class="ck-btn-grande" style="border-color: #0f2942;" onclick="abrirRelatorioAnotacoes()">
+        📋 Relatório Anotações
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA ANOTAÇÕES 2: FAZER / EDITAR ANOTAÇÕES DO DIA -->
+  <div id="ckTelaAnotacoesForm" class="ck-etapa" style="display: none;">
+    <div class="ck-header-bar">
+      <span>Anotações</span>
+      <span id="anotHeaderSub">Nova Anotação</span>
+    </div>
+    <button type="button" class="ck-btn-voltar" onclick="abrirMenuAnotacoes()">← Voltar</button>
+
+    <div id="anotEtapaEscolhaSetor">
+      <div class="ck-titulo-secao">Escolha o setor para anotar:</div>
+      <div id="anotGridSetores" class="ck-grid-setores"></div>
+    </div>
+
+    <div id="anotEtapaDigitar" style="display: none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#eff6ff; border:1px solid #bfdbfe; padding:8px 12px; border-radius:8px; margin-bottom:10px;">
+        <span style="font-weight:800; color:#1e3a8a;">📍 Setor: <span id="anotSetorSelecionadoTxt"></span></span>
+        <button type="button" onclick="trocarSetorAnotacao()" style="background:none; border:none; color:#2563eb; font-weight:700; cursor:pointer; font-size:0.85rem;">Trocar setor</button>
+      </div>
+
+      <label style="font-weight:700; color:#1e293b; display:block; margin-bottom:6px;">Observação / Ocorrência:</label>
+      <textarea id="anotTextoInput" rows="3" placeholder="Digite aqui a observação do setor..." style="width:100%; box-sizing:border-box; padding:10px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:0.95rem; font-family:inherit; margin-bottom:8px;"></textarea>
+
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <button type="button" id="anotBtnAcrescentar" onclick="acrescentarItemAnotacao()" style="flex:1; background:#0f2942; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:700; cursor:pointer;">
+          ➕ Acrescentar Anotação
+        </button>
+        <button type="button" id="anotBtnCancelarEdicao" onclick="cancelarEdicaoItemAnotacao()" style="display:none; background:#e2e8f0; color:#334155; border:none; padding:11px 14px; border-radius:10px; font-weight:700; cursor:pointer;">
+          Cancelar
+        </button>
+      </div>
+
+      <div class="ck-titulo-secao" style="margin-bottom:8px;">Anotações registradas neste relatório (<span id="anotQtdItens">0</span>):</div>
+      <div id="anotListaItensRascunho" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
+
+      <button type="button" class="ck-btn-grande destaque" style="width:100%; background:#16a34a; border-color:#16a34a;" onclick="finalizarRelatorioAnotacao()">
+        ✅ Finalizar e Gerar Relatório
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA ANOTAÇÕES 3: RELATÓRIO DE ANOTAÇÕES -->
+  <div id="ckTelaRelatorioAnotacoes" class="ck-etapa" style="display: none;">
+    <div class="ck-header-bar">
+      <span>Checklist</span>
+      <span>Relatório Anotações</span>
+    </div>
+    <button type="button" class="ck-btn-voltar" onclick="voltarParaTela0()">← Voltar para Checklists</button>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0;">
+      <strong style="color:#0f2942; font-size:1rem;">📋 Relatórios Salvos</strong>
+      <button type="button" onclick="iniciarNovaAnotacao()" style="background:#0f2942; color:#fff; border:none; padding:7px 12px; border-radius:8px; font-weight:700; font-size:0.82rem; cursor:pointer;">
+        ➕ Nova Anotação
+      </button>
+    </div>
+
+    <div id="anotListaRelatoriosSalvos" style="display:flex; flex-direction:column; gap:12px;"></div>
+  </div>
 
     <!-- TELA 0B: OPÇÕES DE VISTORIA -->
     <div id="ckTela0B" class="ck-etapa" style="display: none;">
@@ -4567,28 +4658,40 @@ function obterSetoresLiberadosUsuario() {
     return cfgLoja?.setores_checklist || [];
 }
 
+let tipoRetornoAtual = "VISTORIA";
+
+window.abrirRetornoChecklist = function (tipo) {
+  tipoRetornoAtual = (tipo || "VISTORIA").toUpperCase();
+  const tituloHeader = document.querySelector("#ckTela5Retorno .ck-header-bar span:last-child");
+  if (tituloHeader) {
+    tituloHeader.innerText = tipoRetornoAtual === "INSPECAO" ? "Retorno Inspeção" : "Retorno Vistoria";
+  }
+
+  const setoresPermitidos = obterSetoresLiberadosUsuario();
+  const infoEl = document.getElementById("ckResumoSetoresEncarregado");
+
+  if (setoresPermitidos.length === 0) {
+    infoEl.innerHTML = `<div style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:10px; border-radius:8px; font-size:0.85rem;">
+      ⚠️ Nenhum setor foi liberado para o seu usuário. Peça ao Administrador para marcar seus setores em <strong>Gerenciar Acessos</strong>.
+    </div>`;
+  } else {
+    infoEl.innerHTML = `<strong>Setores liberados para você:</strong> ${setoresPermitidos.join(", ")}`;
+  }
+
+  filtroRetornoAtual = "aberto";
+  window.filtrarRetornoVistoria("aberto");
+  window.mostrarEtapaChecklist("ckTela5Retorno");
+};
+
 window.abrirRetornoVistoria = function () {
-    const setoresPermitidos = obterSetoresLiberadosUsuario();
-    const infoEl = document.getElementById("ckResumoSetoresEncarregado");
-
-    if (setoresPermitidos.length === 0) {
-        infoEl.innerHTML = `<div style="background:#fef2f2; border:1px solid #ef4444; color:#b91c1c; padding:10px; border-radius:8px;">
-            ⚠️ Nenhum setor foi liberado para o seu usuário. Peça ao Administrador para marcar seus setores em <strong>Gerenciar Acessos</strong>.
-        </div>`;
-    } else {
-        infoEl.innerHTML = `<strong>Setores liberados para você:</strong> ${setoresPermitidos.join(", ")}`;
-    }
-
-    filtroRetornoAtual = "aberto";
-    window.filtrarRetornoVistoria("aberto");
-    window.mostrarEtapaChecklist("ckTela5Retorno");
+  window.abrirRetornoChecklist("VISTORIA");
 };
 
 window.filtrarRetornoVistoria = function (status) {
-    filtroRetornoAtual = status;
-    document.getElementById("ckFiltroRetPendente").classList.toggle("selecionado-sim", status === "aberto");
-    document.getElementById("ckFiltroRetResolvido").classList.toggle("selecionado-sim", status === "resolvido");
-    renderizarListaRetorno();
+  filtroRetornoAtual = status;
+  document.getElementById("ckFiltroRetPendente").classList.toggle("selecionado-sim", status === "aberto");
+  document.getElementById("ckFiltroRetResolvido").classList.toggle("selecionado-sim", status === "resolvido");
+  renderizarListaRetorno();
 };
 
 function renderizarListaRetorno() {
@@ -4601,13 +4704,18 @@ function renderizarListaRetorno() {
   let tarefasFiltradas = [];
 
   todasVistorias.forEach(vis => {
+    const tipoVis = (vis.tipo || vis.modo || "VISTORIA").toUpperCase();
+    const ehInspecao = tipoVis.includes("INSPECAO");
+    if (tipoRetornoAtual === "INSPECAO" && !ehInspecao) return;
+    if (tipoRetornoAtual === "VISTORIA" && ehInspecao) return;
+
     (vis.itens || []).forEach(item => {
       if (setoresPermitidos.includes(item.setor) && item.status === filtroRetornoAtual) {
         tarefasFiltradas.push({
           vistoriaId: vis.id,
           vistoriador: vis.cargo || vis.vistoriador || "Gerente",
           dataVistoria: vis.dataInicio || "",
-          tipoChecklist: vis.tipo || vis.modo || item.tipo || "vistoria",
+          tipoChecklist: tipoVis,
           item: item
         });
       }
@@ -4751,6 +4859,333 @@ function renderizarListaRetorno() {
     }).join("");
 
 }
+// =========================================================================
+// MÓDULO DE ANOTAÇÕES DIÁRIAS POR SETOR + RELATÓRIO EDITÁVEL & PDF
+// =========================================================================
+const CHAVE_RELATORIOS_ANOTACOES = "supercontrol_relatorios_anotacoes_v1";
+let anotacaoEmEdicao = null;
+let indiceItemEditando = -1;
+
+function obterRelatoriosAnotacoes() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_RELATORIOS_ANOTACOES) || "[]");
+  } catch (_) {
+    return [];
+  }
+}
+
+function salvarRelatoriosAnotacoes(lista) {
+  localStorage.setItem(CHAVE_RELATORIOS_ANOTACOES, JSON.stringify(lista));
+  if (typeof salvarColecaoNuvem === "function") {
+    try { salvarColecaoNuvem("anotacoes", lista); } catch (_) {}
+  }
+}
+
+window.abrirMenuAnotacoes = function () {
+  window.mostrarEtapaChecklist("ckTelaAnotacoesMenu");
+};
+
+window.iniciarNovaAnotacao = function (relatorioExistente = null) {
+  indiceItemEditando = -1;
+  if (relatorioExistente) {
+    anotacaoEmEdicao = JSON.parse(JSON.stringify(relatorioExistente));
+    document.getElementById("anotHeaderSub").innerText = "Editando Relatório";
+  } else {
+    const usuarioNome = (typeof perfilAtual !== "undefined" && perfilAtual?.nome) ? perfilAtual.nome : "Usuário";
+    anotacaoEmEdicao = {
+      id: "ANOT-" + Date.now(),
+      autor: usuarioNome,
+      data: new Date().toLocaleDateString("pt-BR"),
+      hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      setor: "",
+      itens: []
+    };
+    document.getElementById("anotHeaderSub").innerText = "Nova Anotação";
+  }
+
+  document.getElementById("anotTextoInput").value = "";
+  document.getElementById("anotBtnAcrescentar").innerText = "➕ Acrescentar Anotação";
+  document.getElementById("anotBtnCancelarEdicao").style.display = "none";
+
+  if (anotacaoEmEdicao.setor) {
+    document.getElementById("anotEtapaEscolhaSetor").style.display = "none";
+    document.getElementById("anotEtapaDigitar").style.display = "block";
+    document.getElementById("anotSetorSelecionadoTxt").innerText = anotacaoEmEdicao.setor;
+  } else {
+    renderizarGradeSetoresAnotacao();
+    document.getElementById("anotEtapaEscolhaSetor").style.display = "block";
+    document.getElementById("anotEtapaDigitar").style.display = "none";
+  }
+
+  renderizarItensRascunhoAnotacao();
+  window.mostrarEtapaChecklist("ckTelaAnotacoesForm");
+};
+
+function renderizarGradeSetoresAnotacao() {
+  const grid = document.getElementById("anotGridSetores");
+  if (!grid) return;
+  const setores = (typeof CK_SETORES !== "undefined" && CK_SETORES.length)
+    ? CK_SETORES
+    : ["Padaria", "Açougue", "Hortifruti", "Frios", "Mercearia", "Frente de Caixa", "Depósito"];
+
+  grid.innerHTML = setores.map(setor => `
+    <button type="button" class="ck-btn-setor" onclick="selecionarSetorAnotacao('${setor.replace(/'/g, "\\'")}')">
+      <span>${setor}</span>
+    </button>
+  `).join("");
+}
+
+window.selecionarSetorAnotacao = function (setor) {
+  anotacaoEmEdicao.setor = setor;
+  document.getElementById("anotSetorSelecionadoTxt").innerText = setor;
+  document.getElementById("anotEtapaEscolhaSetor").style.display = "none";
+  document.getElementById("anotEtapaDigitar").style.display = "block";
+  document.getElementById("anotTextoInput").focus();
+};
+
+window.trocarSetorAnotacao = function () {
+  renderizarGradeSetoresAnotacao();
+  document.getElementById("anotEtapaDigitar").style.display = "none";
+  document.getElementById("anotEtapaEscolhaSetor").style.display = "block";
+};
+
+window.acrescentarItemAnotacao = function () {
+  const input = document.getElementById("anotTextoInput");
+  const texto = (input.value || "").trim();
+  if (!texto) {
+    alert("Digite uma observação antes de acrescentar.");
+    input.focus();
+    return;
+  }
+
+  const horaAtual = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  if (indiceItemEditando >= 0 && anotacaoEmEdicao.itens[indiceItemEditando]) {
+    anotacaoEmEdicao.itens[indiceItemEditando].texto = texto;
+    anotacaoEmEdicao.itens[indiceItemEditando].editadoEm = horaAtual;
+    indiceItemEditando = -1;
+    document.getElementById("anotBtnAcrescentar").innerText = "➕ Acrescentar Anotação";
+    document.getElementById("anotBtnCancelarEdicao").style.display = "none";
+  } else {
+    anotacaoEmEdicao.itens.push({
+      setor: anotacaoEmEdicao.setor,
+      texto: texto,
+      hora: horaAtual
+    });
+  }
+
+  input.value = "";
+  input.focus();
+  renderizarItensRascunhoAnotacao();
+};
+
+window.editarItemRascunhoAnotacao = function (idx) {
+  const item = anotacaoEmEdicao.itens[idx];
+  if (!item) return;
+  indiceItemEditando = idx;
+  if (item.setor) {
+    anotacaoEmEdicao.setor = item.setor;
+    document.getElementById("anotSetorSelecionadoTxt").innerText = item.setor;
+  }
+  const input = document.getElementById("anotTextoInput");
+  input.value = item.texto;
+  input.focus();
+  document.getElementById("anotBtnAcrescentar").innerText = "💾 Salvar Edição";
+  document.getElementById("anotBtnCancelarEdicao").style.display = "inline-block";
+};
+
+window.cancelarEdicaoItemAnotacao = function () {
+  indiceItemEditando = -1;
+  document.getElementById("anotTextoInput").value = "";
+  document.getElementById("anotBtnAcrescentar").innerText = "➕ Acrescentar Anotação";
+  document.getElementById("anotBtnCancelarEdicao").style.display = "none";
+};
+
+window.excluirItemRascunhoAnotacao = function (idx) {
+  if (!confirm("Excluir esta observação?")) return;
+  anotacaoEmEdicao.itens.splice(idx, 1);
+  if (indiceItemEditando === idx) window.cancelarEdicaoItemAnotacao();
+  renderizarItensRascunhoAnotacao();
+};
+
+function renderizarItensRascunhoAnotacao() {
+  const listaEl = document.getElementById("anotListaItensRascunho");
+  const qtdEl = document.getElementById("anotQtdItens");
+  if (!listaEl || !anotacaoEmEdicao) return;
+
+  qtdEl.innerText = anotacaoEmEdicao.itens.length;
+
+  if (!anotacaoEmEdicao.itens.length) {
+    listaEl.innerHTML = `<div style="padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; color:#64748b; font-size:0.85rem; text-align:center;">
+      Nenhuma observação adicionada ainda. Digite acima e clique em <strong>➕ Acrescentar Anotação</strong>.
+    </div>`;
+    return;
+  }
+
+  listaEl.innerHTML = anotacaoEmEdicao.itens.map((it, idx) => `
+    <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:4px solid #0f2942; border-radius:8px; padding:10px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+      <div style="flex:1;">
+        <div style="font-size:0.75rem; font-weight:800; color:#2563eb; margin-bottom:2px;">📍 ${it.setor || anotacaoEmEdicao.setor} • ${it.hora || ""} ${it.editadoEm ? `(editado ${it.editadoEm})` : ""}</div>
+        <div style="font-size:0.9rem; color:#1e293b; white-space:pre-wrap;">${it.texto}</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button type="button" onclick="editarItemRascunhoAnotacao(${idx})" title="Editar observação" style="background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:0.9rem;">✏️</button>
+        <button type="button" onclick="excluirItemRascunhoAnotacao(${idx})" title="Excluir observação" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:0.9rem;">🗑️</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.finalizarRelatorioAnotacao = function () {
+  const textoPendente = (document.getElementById("anotTextoInput").value || "").trim();
+  if (textoPendente) {
+    window.acrescentarItemAnotacao();
+  }
+
+  if (!anotacaoEmEdicao || !anotacaoEmEdicao.itens.length) {
+    alert("Acrescente pelo menos uma observação antes de finalizar o relatório.");
+    return;
+  }
+
+  anotacaoEmEdicao.atualizadoEm = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+  const lista = obterRelatoriosAnotacoes();
+  const idxExistente = lista.findIndex(r => r.id === anotacaoEmEdicao.id);
+  if (idxExistente >= 0) {
+    lista[idxExistente] = anotacaoEmEdicao;
+  } else {
+    lista.unshift(anotacaoEmEdicao);
+  }
+
+  salvarRelatoriosAnotacoes(lista);
+  anotacaoEmEdicao = null;
+  window.abrirRelatorioAnotacoes();
+};
+
+window.abrirRelatorioAnotacoes = function () {
+  renderizarListaRelatoriosAnotacoes();
+  window.mostrarEtapaChecklist("ckTelaRelatorioAnotacoes");
+};
+
+function renderizarListaRelatoriosAnotacoes() {
+  const container = document.getElementById("anotListaRelatoriosSalvos");
+  if (!container) return;
+
+  const lista = obterRelatoriosAnotacoes();
+  if (!lista.length) {
+    container.innerHTML = `<div style="padding:16px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b; text-align:center;">
+      Nenhum relatório de anotação registrado ainda. Clique em <strong>➕ Nova Anotação</strong> para começar.
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = lista.map(rel => {
+    const setoresUnicos = [...new Set((rel.itens || []).map(i => i.setor || rel.setor).filter(Boolean))].join(", ");
+    const itensHtml = (rel.itens || []).map((it, idx) => `
+      <div style="padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:0.88rem; color:#1e293b;">
+        <strong style="color:#0f2942;">${idx + 1}. [${it.setor || rel.setor}]</strong> ${it.texto}
+        <span style="color:#94a3b8; font-size:0.75rem;">(${it.hora || ""})</span>
+      </div>
+    `).join("");
+
+    return `
+      <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:5px solid #0f2942; border-radius:10px; padding:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+          <div>
+            <div style="font-weight:800; color:#0f2942; font-size:0.95rem;">📍 ${setoresUnicos || "Geral"}</div>
+            <div style="font-size:0.78rem; color:#64748b;">Por: <strong>${rel.autor || "Usuário"}</strong> • ${rel.data || ""} às ${rel.hora || ""}</div>
+          </div>
+          <button type="button" onclick="editarRelatorioAnotacaoSalvo('${rel.id}')" title="Editar, excluir, gerar PDF ou compartilhar" style="background:#eff6ff; border:1.5px solid #2563eb; color:#1d4ed8; border-radius:8px; padding:6px 10px; font-weight:700; cursor:pointer; font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">
+            ✏️ Editar / PDF
+          </button>
+        </div>
+
+        <div style="margin-bottom:10px;">${itensHtml}</div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" onclick="gerarPdfAnotacao('${rel.id}', false)" style="flex:1; background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; padding:7px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer;">📄 PDF</button>
+          <button type="button" onclick="gerarPdfAnotacao('${rel.id}', true)" style="flex:1; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; padding:7px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer;">📤 Compartilhar</button>
+          <button type="button" onclick="excluirRelatorioAnotacao('${rel.id}')" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:7px 10px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer;">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.editarRelatorioAnotacaoSalvo = function (id) {
+  const lista = obterRelatoriosAnotacoes();
+  const rel = lista.find(r => r.id === id);
+  if (!rel) return;
+  window.iniciarNovaAnotacao(rel);
+};
+
+window.excluirRelatorioAnotacao = function (id) {
+  if (!confirm("Deseja realmente excluir este relatório de anotações?")) return;
+  const lista = obterRelatoriosAnotacoes().filter(r => r.id !== id);
+  salvarRelatoriosAnotacoes(lista);
+  renderizarListaRelatoriosAnotacoes();
+};
+
+window.gerarPdfAnotacao = async function (id, compartilhar = false) {
+  const lista = obterRelatoriosAnotacoes();
+  const rel = lista.find(r => r.id === id);
+  if (!rel) return;
+
+  if (typeof garantirBibliotecasPdf === "function") {
+    await garantirBibliotecasPdf();
+  }
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p", "mm", "a4");
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(14);
+  pdf.setTextColor(15, 23, 42);
+  pdf.text("Relatório de Anotações Operacionais", 10, 14);
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(9.5);
+  pdf.setTextColor(71, 85, 105);
+  pdf.text(`Responsável: ${rel.autor || "Usuário"} | Data: ${rel.data || ""} às ${rel.hora || ""}`, 10, 20);
+
+  const linhas = (rel.itens || []).map((it, idx) => [
+    String(idx + 1),
+    it.setor || rel.setor || "",
+    it.hora || "",
+    it.texto || ""
+  ]);
+
+  pdf.autoTable({
+    startY: 25,
+    margin: { left: 10, right: 10 },
+    head: [["#", "Setor", "Hora", "Observação / Ocorrência"]],
+    body: linhas,
+    theme: "grid",
+    styles: { font: "helvetica", fontSize: 9.5, cellPadding: 2.5, textColor: [30, 41, 59] },
+    headStyles: { fillColor: [15, 41, 66], textColor: [255, 255, 255], fontStyle: "bold" },
+    columnStyles: {
+      0: { cellWidth: 10, halign: "center" },
+      1: { cellWidth: 34 },
+      2: { cellWidth: 18, halign: "center" },
+      3: { cellWidth: "auto" }
+    }
+  });
+
+  const nomeArquivo = `anotacoes_${(rel.data || "relatorio").replace(/\//g, "-")}.pdf`;
+  if (compartilhar) {
+    const blob = pdf.output("blob");
+    const file = new File([blob], nomeArquivo, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: "Relatório de Anotações",
+        text: "Segue o relatório de anotações em PDF."
+      });
+      return;
+    }
+  }
+  pdf.save(nomeArquivo);
+};
 
 // Confirmação discreta antes de apagar (Admin)
 window.confirmarApagarPendenciaAdmin = function (vistoriaId, itemId) {
