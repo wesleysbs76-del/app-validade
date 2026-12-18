@@ -5441,7 +5441,7 @@ function renderizarListaRelatoriosAnotacoes() {
           </button>
         </div>
 
-        <div style="margin-bottom:12px;">${itensHtml}</div>
+        <div style="margin-bottom:12px; display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:12px; align-items:start;">${itensHtml}</div>
 
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" onclick="gerarPdfAnotacao('${rel.id}', false)" style="flex:1; background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; padding:8px; border-radius:8px; font-weight:700; font-size:0.84rem; cursor:pointer;">📄 PDF</button>
@@ -5480,16 +5480,16 @@ window.gerarPdfAnotacao = async function (id, compartilhar = false) {
   const pdf = new jsPDF("p", "mm", "a4");
 
   pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(18);
-  pdf.setTextColor(15, 23, 42);
-  pdf.text("Relatório de Anotações Operacionais", 10, 15);
+  pdf.setFontSize(26);
+  pdf.setTextColor(18, 23, 42);
+  pdf.text("Relatório de Anotações Operacionais", 10, 18);
 
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(12);
+  pdf.setFontSize(16);
   pdf.setTextColor(71, 85, 105);
-  pdf.text(`Responsável: ${rel.autor || "Usuário"} | Data: ${rel.data || ""} às ${rel.hora || ""}`, 10, 22);
+  pdf.text(`Responsável: ${rel.autor || "Usuário"} | Data: ${rel.data || ""} às ${rel.hora || ""}`, 10, 27);
 
-  let y = 31;
+  let y = 37;
   const itens = rel.itens || [];
 
   for (let i = 0; i < itens.length; i++) {
@@ -5503,15 +5503,15 @@ window.gerarPdfAnotacao = async function (id, compartilhar = false) {
 
     // Nome do Setor bem grande e em negrito
     pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(16);
+    pdf.setFontSize(22);
     pdf.setTextColor(15, 41, 66);
     pdf.text(`${i + 1}. SETOR: ${setorNome} (${it.hora || ""})`, 10, y);
-    y += 7;
+    y += 9;
 
     // Anotação digitada começando na linha de baixo com letra grande
     if (it.texto) {
       pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(14);
+      pdf.setFontSize(19);
       pdf.setTextColor(30, 41, 59);
       const linhasTexto = pdf.splitTextToSize(it.texto, 188);
       for (const linha of linhasTexto) {
@@ -5520,20 +5520,19 @@ window.gerarPdfAnotacao = async function (id, compartilhar = false) {
           y = 16;
         }
         pdf.text(linha, 12, y);
-        y += 6.8;
+        y += 8.5;
       }
     }
 
-
       // Se houver foto anexada na anotação, insere logo abaixo
     if (it.foto && it.foto.startsWith("data:image")) {
-      if (y > 215) {
+      if (y > 180) {
         pdf.addPage();
         y = 15;
       }
       try {
-        pdf.addImage(it.foto, "JPEG", 12, y + 1, 55, 55);
-        y += 60;
+        pdf.addImage(it.foto, "JPEG", 12, y + 1, 95, 95);
+        y +=100;
       } catch (_) {}
     }
 
