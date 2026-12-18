@@ -4454,48 +4454,49 @@ function renderizarListaRetorno() {
             </button>
           ` : ''}
         ` : `
-          <!-- ================= ABA: JÁ RESOLVIDOS (LADO A LADO) ================= -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-            
-            <!-- COLUNA ESQUERDA: ANTES (Observação em cima + Foto) -->
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <small style="font-weight:700; color:#dc2626; display:block; margin-bottom:4px;">Antes:</small>
-                <div style="font-size:0.83rem; color:#1e293b; margin-bottom:6px; font-weight:600;">${obsAntes}</div>
-              </div>
-              ${fotoAntes ? `
-                <img src="${fotoAntes}" onclick="window.open('${fotoAntes}', '_blank')" style="width:100%; height:150px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; cursor:pointer;">
-              ` : `
-                <div style="height:150px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; color:#94a3b8; font-size:0.78rem; border-radius:6px; text-align:center;">Sem foto</div>
-              `}
+                      <!-- =================== ABA: JÁ RESOLVIDOS (LADO A LADO) =================== -->
+            <div style="font-size:0.9rem; color:#1e293b; margin-bottom:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px;">
+              <strong>${obsAntes}</strong>
             </div>
 
-            <!-- COLUNA DIREITA: DEPOIS (Foto + Observação no rodapé) -->
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <small style="font-weight:700; color:#047857; display:block; margin-bottom:4px;">Depois:</small>
-                ${fotoDepois ? `
-                  <img src="${fotoDepois}" onclick="window.open('${fotoDepois}', '_blank')" style="width:100%; height:150px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; cursor:pointer;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:start;">
+              
+              <!-- COLUNA ESQUERDA: ANTES -->
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; display:flex; flex-direction:column;">
+                <small style="font-weight:700; color:#dc2626; display:block; margin-bottom:4px;">Antes:</small>
+                ${fotoAntes ? `
+                  <img src="${fotoAntes}" onclick="window.open('${fotoAntes}', '_blank')" style="width:100%; height:150px; object-fit:cover; border-radius:6px; cursor:pointer;">
                 ` : `
-                  <div style="height:150px; display:flex; align-items:center; justify-content:center; background:#ecfdf5; color:#047857; font-size:0.78rem; font-weight:600; border-radius:6px; text-align:center; padding:6px;">✅ Finalizado sem foto</div>
+                  <div style="height:150px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; color:#94a3b8; border-radius:6px; font-size:0.8rem;">Sem foto</div>
                 `}
               </div>
-              ${obsDepois ? `
-                <div style="margin-top:6px; padding-top:6px; border-top:1px solid #cbd5e1; font-size:0.8rem; color:#334155;">
-                  <strong>Obs:</strong> ${obsDepois}
-                </div>
-              ` : ''}
+
+              <!-- COLUNA DIREITA: DEPOIS -->
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; display:flex; flex-direction:column;">
+                <small style="font-weight:700; color:#047857; display:block; margin-bottom:4px;">Depois:</small>
+                ${fotoDepois ? `
+                  <img src="${fotoDepois}" onclick="window.open('${fotoDepois}', '_blank')" style="width:100%; height:150px; object-fit:cover; border-radius:6px; cursor:pointer;">
+                ` : `
+                  <div style="height:150px; display:flex; align-items:center; justify-content:center; background:#ecfdf5; color:#047857; border-radius:6px; font-size:0.8rem;">Concluído sem foto</div>
+                `}
+              </div>
+
             </div>
 
-          </div>
+            <div style="margin-top:8px; font-size:0.8rem; color:#047857; font-weight:700;">
+              ✅ Resolvido por ${it.resolvidoPor || "Encarregado"} em ${it.resolvidoEm || ""}
+            </div>
 
-          <div style="margin-top:8px; font-size:0.8rem; color:#047857; font-weight:700;">
-            ✅ Resolvido por ${it.resolvidoPor || "Encarregado"} em ${it.resolvidoEm || ""}
-          </div>
-        `}
-      </div>
-    `;
-  }).join("");
+            ${obsDepois ? `
+              <div style="margin-top:6px; background:#f8fafc; border-left:3px solid #16a34a; padding:6px 10px; border-radius:6px; font-size:0.85rem; color:#334155;">
+                <strong>Obs:</strong> ${obsDepois}
+              </div>
+            ` : ''}
+          `}
+        </div>
+      `;
+    }).join("");
+
 }
 
 // Confirmação discreta antes de apagar (Admin)
