@@ -696,8 +696,18 @@
     background: #f1f5f9;
   }
 }
-
     </style>
+         <script>
+    [
+      "unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js",
+      "unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"
+    ].forEach(u => {
+      const s = document.createElement("script");
+      s.src = "https://" + u;
+      document.head.appendChild(s);
+    });
+  </script>
+
 </head>
 <body>
 
@@ -981,7 +991,11 @@
                     <button type="button" class="icon-btn" onclick="exportarRelatorioPdf()">
                         <span>PDF</span>
                     </button>
-                </div>
+                <button type="button" class="icon-btn" onclick="compartilharRelatorioPdf()">
+  <span>📤 Compartilhar PDF</span>
+</button>
+</div>
+                
 
                 <div class="relatorio-cabecalho">
                     <h3>Relatório de Produtos Próximos do Vencimento</h3>
@@ -2072,45 +2086,64 @@ function atualizarFaixaVenceAmanha() {
     }
 
     function renderizarRelatorio() {
-        const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
-        const itens = obterItensRelatorio();
-        const tbody = document.getElementById("corpoRelatorio");
-        tbody.innerHTML = "";
+  const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
+  const itens = obterItensRelatorio();
+  const tbody = document.getElementById("corpoRelatorio");
+  tbody.innerHTML = "";
 
-        if (!itens.length) {
-            const tr = document.createElement("tr");
-            const td = document.createElement("td");
-            td.colSpan = 5;
-            td.innerText = "Nenhum item nesse período e departamento.";
-            tr.appendChild(td);
-            tbody.appendChild(tr);
-        } else {
-            for (const reg of itens) {
-                const diff = diferencaDias(reg.data, hoje);
-                const tr = document.createElement("tr");
-                if (diff < 0) tr.className = "linha-vencida";
+  if (!itens.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.innerText = "Nenhum item nesse período e departamento.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  } else {
+    const gruposPorSetor = {};
+    for (const reg of itens) {
+      const setor = (reg.departamento || "Sem setor").trim();
+      if (!gruposPorSetor[setor]) gruposPorSetor[setor] = [];
+      gruposPorSetor[setor].push(reg);
+    }
 
-                const tdOk = document.createElement("td");
-                tdOk.className = "chk-print";
-                tdOk.innerText = "☐";
+    const setoresOrdenados = Object.keys(gruposPorSetor).sort((a, b) => a.localeCompare(b, "pt-BR"));
 
-                const tdData = document.createElement("td");
-                const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : diff === 1 ? " (amanhã)" : "";
-                tdData.innerText = isoParaBr(reg.data) + tag;
+    for (const setor of setoresOrdenados) {
+      const trSetor = document.createElement("tr");
+      const tdSetor = document.createElement("td");
+      tdSetor.colSpan = 5;
+      tdSetor.style.cssText = "background:#e2e8f0; color:#0f172a; font-weight:800; padding:7px 8px; text-transform:uppercase; font-size:11pt;";
+      tdSetor.innerText = `📍 SETOR: ${setor} (${gruposPorSetor[setor].length})`;
+      trSetor.appendChild(tdSetor);
+      tbody.appendChild(trSetor);
 
-                const tdDesc = document.createElement("td");
-                tdDesc.innerText = reg.descricao;
+      for (const reg of gruposPorSetor[setor]) {
+        const diff = diferencaDias(reg.data, hoje);
+        const tr = document.createElement("tr");
+        if (diff < 0) tr.className = "linha-vencida";
 
-                const tdCod = document.createElement("td");
-                tdCod.innerText = reg.codigo || reg.codigoInterno || "";
+        const tdOk = document.createElement("td");
+        tdOk.className = "chk-print";
+        tdOk.innerText = "☐";
 
-                const tdDepto = document.createElement("td");
-                tdDepto.innerText = reg.departamento || "Sem depto";
+        const tdData = document.createElement("td");
+        const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : diff === 1 ? " (amanhã)" : "";
+        tdData.innerText = isoParaBr(reg.data) + tag;
 
-                tr.append(tdOk, tdData, tdDesc, tdCod, tdDepto);
-                tbody.appendChild(tr);
-            }
-        }
+        const tdDesc = document.createElement("td");
+        tdDesc.innerText = reg.descricao;
+
+        const tdCod = document.createElement("td");
+        tdCod.innerText = reg.codigo || reg.codigoInterno || "";
+
+        const tdDepto = document.createElement("td");
+        tdDepto.innerText = setor;
+
+        tr.append(tdOk, tdData, tdDesc, tdCod, tdDepto);
+        tbody.appendChild(tr);
+      }
+    }
+  }
 
        const elResumo = document.getElementById("resumoRelatorio");
     if (elResumo) elResumo.innerText = `${itens.length} item(ns) de ${isoParaBr(inicio)} até ${isoParaBr(fim)} • ${nomeDepto}.`;
@@ -2127,7 +2160,93 @@ function alternarPreviewRelatorio() {
         if (txt) txt.innerText = ativo ? "Sair da visualização" : "Visualizar impressão";
     }
     function exportarRelatorioExcel() { if (typeof exportarExcelRelatorio === "function") exportarExcelRelatorio(); }
-    function exportarRelatorioPdf() { if (typeof exportarPdfRelatorio === "function") exportarPdfRelatorio(); else window.print(); }
+    async function gerarArquivoPdfRelatorio() {
+  renderizarRelatorio();
+  const painel = document.getElementById("painelRelatorioGerado");
+  const appConteudo = document.getElementById("appConteudo");
+  const estavaOcultoApp = appConteudo && appConteudo.classList.contains("hidden");
+  const estavaOcultoPainel = painel && painel.classList.contains("hidden");
+
+  if (estavaOcultoApp) appConteudo.classList.remove("hidden");
+  if (estavaOcultoPainel) painel.classList.remove("hidden");
+
+  const barraTopo = painel.querySelector(".relatorio-acoes-topo");
+  if (barraTopo) barraTopo.style.display = "none";
+
+  try {
+    const canvas = await html2canvas(painel, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+    const imgData = canvas.toDataURL("image/jpeg", 0.95);
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF("p", "mm", "a4");
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 8;
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    let heightLeft = imgHeight;
+    let position = margin;
+
+    pdf.addImage(imgData, "JPEG", margin, position, imgWidth, imgHeight);
+    heightLeft -= (pageHeight - margin * 2);
+
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight + margin;
+      pdf.addPage();
+      pdf.addImage(imgData, "JPEG", margin, position, imgWidth, imgHeight);
+      heightLeft -= (pageHeight - margin * 2);
+    }
+
+    const { inicio, fim } = metadadosRelatorio();
+    const nomeArquivo = `validades_${inicio}_a_${fim}.pdf`;
+    const blob = pdf.output("blob");
+    return { pdf, blob, nomeArquivo };
+  } finally {
+    if (barraTopo) barraTopo.style.display = "";
+    if (estavaOcultoPainel) painel.classList.add("hidden");
+    if (estavaOcultoApp) appConteudo.classList.add("hidden");
+  }
+}
+
+async function exportarRelatorioPdf() {
+  try {
+    const { pdf, nomeArquivo } = await gerarArquivoPdfRelatorio();
+    pdf.save(nomeArquivo);
+  } catch (e) {
+    console.error("Erro ao gerar PDF:", e);
+    window.print();
+  }
+}
+
+async function compartilharRelatorioPdf() {
+  try {
+    const { blob, nomeArquivo } = await gerarArquivoPdfRelatorio();
+    const arquivoPdf = new File([blob], nomeArquivo, { type: "application/pdf" });
+
+    if (navigator.canShare && navigator.canShare({ files: [arquivoPdf] })) {
+      await navigator.share({
+        files: [arquivoPdf],
+        title: "Relatório de Validades",
+        text: "Segue o relatório de produtos próximos do vencimento em PDF."
+      });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      alert("PDF baixado! Anexe o arquivo na conversa do WhatsApp.");
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") {
+      console.error("Erro ao compartilhar PDF:", e);
+      alert("Não foi possível compartilhar o PDF neste navegador.");
+    }
+  }
+}
+
     function baixarArquivo(nomeArquivo, conteudo, tipoMime) {
         const blob = new Blob([conteudo], { type: tipoMime });
         const url = URL.createObjectURL(blob);
