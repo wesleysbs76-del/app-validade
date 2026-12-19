@@ -1054,6 +1054,10 @@
         </tr>
       </tbody>
     </table>
+        <button type="button" onclick="visualizarApenasFiltro('vencimento')" style="width: 100%; margin-top: 8px; padding: 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+      👁️ Visualizar lista (Vencimento)
+    </button>
+
   </div>
 
   <!-- ================= BLOCO 2: DATA DA COLETA ================= -->
@@ -1098,6 +1102,10 @@
                 <tbody id="corpoRelatorio"></tbody>
                 </table>
             </div>
+                <button type="button" onclick="visualizarApenasFiltro('coleta')" style="width: 100%; margin-top: 8px; padding: 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+      👁️ Visualizar lista (Coleta)
+    </button>
+
 
             <button type="button" class="ghost no-print preview-ocultar" style="margin-top: 10px;" onclick="exportarLista()">Exportar Lista (CSV)</button>
         </div>
@@ -2422,7 +2430,46 @@ function limparFiltroColeta() {
   if (tbody) {
     tbody.innerHTML = `<tr><td colspan="4">Selecione as datas e clique em Filtrar.</td></tr>`;
   }
+ }
 
+  function visualizarApenasFiltro(tipo) {
+  const titulo = tipo === "vencimento"
+    ? "Relatório por Data de Vencimento"
+    : "Relatório por Data da Coleta";
+
+  const tbodyOriginal = tipo === "vencimento"
+    ? document.getElementById("tabelaCorpoVencimento")
+    : document.getElementById("corpoRelatorio");
+
+  if (!tbodyOriginal) return;
+
+  const antigo = document.getElementById("modalVisualizacaoLimpa");
+  if (antigo) antigo.remove();
+
+  const overlay = document.createElement("div");
+  overlay.id = "modalVisualizacaoLimpa";
+  overlay.style.cssText = "position:fixed; inset:0; background:#fff; z-index:99999; overflow-y:auto; padding:16px; font-family:sans-serif;";
+
+  const colunasHeader = tipo === "vencimento"
+    ? "<th>Validade</th><th>Produto</th><th>Código</th>"
+    : "<th>Validade</th><th>Produto</th><th>Código</th><th>Setor</th>";
+
+  overlay.innerHTML = `
+    <div style="max-width:800px; margin:0 auto;">
+      <div class="no-print" style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:14px;">
+        <button type="button" onclick="window.print()" style="padding:10px 16px; background:#1976d2; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">🖨️ Imprimir</button>
+        <button type="button" onclick="document.getElementById('modalVisualizacaoLimpa').remove()" style="padding:10px 16px; background:#dc2626; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">✕ Fechar</button>
+      </div>
+      <h2 style="margin:0 0 12px 0; color:#0f172a; font-size:1.25rem;">${titulo}</h2>
+      <table style="width:100%; border-collapse:collapse; font-size:0.95rem;">
+        <thead>
+          <tr style="background:#f1f5f9; text-align:left;">${colunasHeader}</tr>
+        </thead>
+        <tbody>${tbodyOriginal.innerHTML}</tbody>
+      </table>
+    </div>
+  `;
+  document.body.appendChild(overlay);
 }
 
 function filtrarPorColeta() {
