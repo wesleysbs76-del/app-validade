@@ -1086,8 +1086,6 @@
     </div>
   </div>
 
-</div>
-
                 <table class="tabela-relatorio">
                     <thead>
                         <tr>
@@ -2420,7 +2418,11 @@ function limparFiltroColeta() {
   document.getElementById("filtroDataColetaFim").value = "";
   const busca = document.getElementById("filtroBuscaNomeRelatorio");
   if (busca) busca.value = "";
-  filtrarPorColeta();
+    const tbody = document.getElementById("corpoRelatorio");
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="4">Selecione as datas e clique em Filtrar.</td></tr>`;
+  }
+
 }
 
 function filtrarPorColeta() {
@@ -4485,6 +4487,7 @@ window.excluirValidadeNuvem = async function (docId) {
         document.getElementById("telaMenuPrincipal").classList.add("hidden");
         if (modId === "validade") {
             document.getElementById("appConteudo").classList.remove("hidden");
+                  document.getElementById("appConteudo").style.display = "";
             return;
         }
         if (modId === "checklist") {
@@ -5973,6 +5976,9 @@ window.salvarPermissoesUsuario = async function () {
         const senha = document.getElementById("loginSenha").value;
         const status = document.getElementById("statusLogin");
         status.innerText = "Entrando...";
+          document.getElementById("appConteudo").classList.add("hidden");
+  document.getElementById("appConteudo").style.display = "none";
+
         try {
             await signInWithEmailAndPassword(auth, email, senha);
             status.innerText = "";
