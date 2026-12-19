@@ -4586,10 +4586,20 @@ window.excluirValidadeNuvem = async function (docId) {
                   document.getElementById("appConteudo").style.display = "";
             return;
         }
-        if (modId === "checklist") {
+         if (modId === "checklist") {
+    const modCheck = document.getElementById("moduloChecklist");
+    const barraSC = document.getElementById("barraUsuario");
+    if (modCheck) {
+      if (barraSC && barraSC.parentElement && modCheck.parentElement !== barraSC.parentElement) {
+        barraSC.insertAdjacentElement("afterend", modCheck);
+      }
+      modCheck.classList.remove("hidden");
+      modCheck.style.display = "block";
+    }
     window.abrirMenuChecklist();
     return;
   }
+
         const mod = MODULOS_SC.find(m => m.id === modId);
         document.getElementById("tituloModuloExtra").innerText = mod ? mod.titulo.replace(/<br>/g, " ") : "Módulo";
         document.getElementById("descModuloExtra").innerText = `Módulo ativo na ${LOJAS_EMPRESA[perfilAtual.lojaId] || perfilAtual.lojaId}. Pronto para programar as telas internas.`;
