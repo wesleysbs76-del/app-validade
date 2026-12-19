@@ -6124,13 +6124,20 @@ window.salvarPermissoesUsuario = async function () {
         document.getElementById("btnAcessosAdmin").classList.toggle("hidden", !ehAdmin);
         boxCsv.classList.toggle("hidden", !ehAdmin);
         document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
-
         
-        renderizarMenuSuperControl();
-          const menuSC = document.getElementById("telaMenuPrincipal");
+          try {
+    renderizarMenuSuperControl();
+  } catch (err) {
+    console.error("Erro em renderizarMenuSuperControl:", err);
+  }
+  const menuSC = document.getElementById("telaMenuPrincipal");
+  const barraSC = document.getElementById("barraUsuario");
   if (menuSC) {
+    if (barraSC && barraSC.parentElement && menuSC.parentElement !== barraSC.parentElement) {
+      barraSC.insertAdjacentElement("afterend", menuSC);
+    }
     menuSC.classList.remove("hidden");
-    menuSC.style.display = "";
+    menuSC.style.setProperty("display", "block", "important");
   }
 
         conectarEscutaValidades();
