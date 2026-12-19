@@ -2450,9 +2450,7 @@ function limparFiltroColeta() {
   overlay.id = "modalVisualizacaoLimpa";
   overlay.style.cssText = "position:fixed; inset:0; background:#fff; z-index:99999; overflow-y:auto; padding:16px; font-family:sans-serif;";
 
-  const colunasHeader = tipo === "vencimento"
-    ? "<th>Validade</th><th>Produto</th><th>Código</th>"
-    : "<th>Validade</th><th>Produto</th><th>Código</th><th>Setor</th>";
+    const colunasHeader = "<th>Validade</th><th>Produto</th><th>Código</th>";
 
   overlay.innerHTML = `
     <div style="max-width:800px; margin:0 auto;">
