@@ -6125,7 +6125,14 @@ window.salvarPermissoesUsuario = async function () {
         boxCsv.classList.toggle("hidden", !ehAdmin);
         document.getElementById("infoUsuario").innerText = `${perfilAtual.nome || user.email} (${perfilAtual.papel})`;
 
+        
         renderizarMenuSuperControl();
+          const menuSC = document.getElementById("telaMenuPrincipal");
+  if (menuSC) {
+    menuSC.classList.remove("hidden");
+    menuSC.style.display = "";
+  }
+
         conectarEscutaValidades();
         conectarEscutaVistorias();
         if (typeof window.inicializarAssistenteControl === "function") window.inicializarAssistenteControl();
