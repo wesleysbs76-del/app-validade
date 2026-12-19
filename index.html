@@ -2520,6 +2520,7 @@ async function compartilharApenasFiltro(tipo) {
          const urlWa = "https://wa.me" + "?text=" + encodeURIComponent(textoFinal);
     window.open(urlWa, "_blank");
 }
+}
 
 function filtrarPorColeta() {
   if (typeof setoresSelecionadosRelatorio !== "undefined" && setoresSelecionadosRelatorio) {
@@ -2531,7 +2532,6 @@ function filtrarPorColeta() {
   }
   renderizarRelatorio();
 }
-
 
 function filtrarPorVencimento() {
   const vencInicio = document.getElementById("filtroDataVencimentoInicio").value;
