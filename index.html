@@ -6137,8 +6137,11 @@ window.salvarPermissoesUsuario = async function () {
       barraSC.insertAdjacentElement("afterend", menuSC);
     }
     menuSC.classList.remove("hidden");
-    menuSC.style.setProperty("display", "block", "important");
+    menuSC.style.removeProperty("display");
   }
+
+  appConteudo.classList.add("hidden");
+appConteudo.style.display = "none";
 
         conectarEscutaValidades();
         conectarEscutaVistorias();
