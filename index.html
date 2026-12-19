@@ -992,7 +992,7 @@
                     <button type="button" class="icon-btn" onclick="exportarRelatorioPdf()">
                         <span>PDF</span>
                     </button>
-                <button type="button" class="icon-btn" onclick="compartilharRelatorioPdf()">
+                        <button type="button" class="icon-btn hidden" onclick="compartilharRelatorioPdf()">
   <span>📤 Compartilhar PDF</span>
 </button>
 </div>
@@ -1054,9 +1054,14 @@
         </tr>
       </tbody>
     </table>
-        <button type="button" onclick="visualizarApenasFiltro('vencimento')" style="width: 100%; margin-top: 8px; padding: 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
-      👁️ Visualizar lista (Vencimento)
-    </button>
+          <div style="display: flex; gap: 6px; margin-top: 8px;">
+      <button type="button" onclick="visualizarApenasFiltro('vencimento')" style="flex: 1; margin: 0; padding: 9px 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+        👁️ Visualizar
+      </button>
+      <button type="button" onclick="compartilharApenasFiltro('vencimento')" style="flex: 1; margin: 0; padding: 9px 8px; background-color: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+        📤 Compartilhar
+      </button>
+    </div>
 
   </div>
 
@@ -1102,10 +1107,14 @@
                 <tbody id="corpoRelatorio"></tbody>
                 </table>
             </div>
-                <button type="button" onclick="visualizarApenasFiltro('coleta')" style="width: 100%; margin-top: 8px; padding: 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
-      👁️ Visualizar lista (Coleta)
-    </button>
-
+                  <div style="display: flex; gap: 6px; margin-top: 8px;">
+      <button type="button" onclick="visualizarApenasFiltro('coleta')" style="flex: 1; margin: 0; padding: 9px 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+        👁️ Visualizar
+      </button>
+      <button type="button" onclick="compartilharApenasFiltro('coleta')" style="flex: 1; margin: 0; padding: 9px 8px; background-color: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+        📤 Compartilhar
+      </button>
+    </div>
 
             <button type="button" class="ghost no-print preview-ocultar" style="margin-top: 10px;" onclick="exportarLista()">Exportar Lista (CSV)</button>
         </div>
@@ -2468,6 +2477,48 @@ function limparFiltroColeta() {
     </div>
   `;
   document.body.appendChild(overlay);
+}
+async function compartilharApenasFiltro(tipo) {
+  const titulo = tipo === "vencimento"
+    ? "Relatório por Data de Vencimento"
+    : "Relatório por Data da Coleta";
+
+  const tbody = tipo === "vencimento"
+    ? document.getElementById("tabelaCorpoVencimento")
+    : document.getElementById("corpoRelatorio");
+
+  if (!tbody) return;
+
+  const linhas = Array.from(tbody.querySelectorAll("tr"));
+  const partes = [`*${titulo}*`, ""];
+
+  for (const tr of linhas) {
+    const celulas = Array.from(tr.querySelectorAll("td, th")).map(c => c.innerText.replace(/\s+/g, " ").trim());
+    if (!celulas.length) continue;
+    if (celulas.length === 1) {
+      partes.push("", `*${celulas[0]}*`);
+    } else {
+      partes.push(`• ${celulas.join(" | ")}`);
+    }
+  }
+
+  const textoFinal = partes.join("\n").trim();
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: titulo, text: textoFinal });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(textoFinal);
+    alert("Relatório copiado! Agora é só colar no WhatsApp.");
+  } else {
+         const urlWa = "https://wa.me" + "?text=" + encodeURIComponent(textoFinal);
+    window.open(urlWa, "_blank");
 }
 
 function filtrarPorColeta() {
