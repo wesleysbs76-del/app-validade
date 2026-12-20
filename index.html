@@ -1064,58 +1064,7 @@
     </div>
 
   </div>
-
-  <!-- ================= BLOCO 2: DATA DA COLETA ================= -->
-      <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
-      <strong style="font-size: 0.9rem; color: #0f172a;">📅 Data da coleta:</strong>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%;">
-        <div style="min-width: 0;">
-          <span style="display: block; font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Inicial</span>
-          <input type="date" id="filtroDataColetaInicio" style="width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 6px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem;">
-        </div>
-        <div style="min-width: 0;">
-          <span style="display: block; font-size: 0.75rem; font-weight: 700; color: #475569; margin-bottom: 2px;">Final</span>
-          <input type="date" id="filtroDataColetaFim" style="width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 6px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem;">
-        </div>
-      </div>
-    </div>
-
-            <div style="display: flex; align-items: stretch; gap: 6px; width: 100%; margin-bottom: 10px;">
-      <button type="button" onclick="filtrarPorColeta()" style="flex: 1 1 auto; height: 42px; margin: 0; padding: 0 12px; background-color: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer;">
-        Filtrar
-      </button>
-      <button type="button" onclick="limparFiltroColeta()" title="Limpar pesquisa" style="flex: 0 0 44px; width: 44px; min-width: 44px; height: 42px; margin: 0; padding: 0; background-color: #e2e8f0; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 8px; font-weight: 700; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-        ↺
-      </button>
-    </div>
-
-    <div style="display: flex; align-items: center; gap: 8px;">
-      <label for="filtroBuscaNomeRelatorio" style="font-size: 0.9rem; font-weight: 700; color: #0f172a; white-space: nowrap;">Pesquisar produto</label>
-      <input type="text" id="filtroBuscaNomeRelatorio" oninput="renderizarRelatorio()" placeholder="Digite o nome ou código..." style="flex: 1; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; outline: none;">
-    </div>
-  </div>
-
-                <table class="tabela-relatorio">
-                    <thead>
-                        <tr>
-                            <th class="chk-print">Ok</th>
-                            <th>Validade</th>
-                            <th>Produto</th>
-                            <th>Código</th>
-                        </tr>
-                    </thead>
-                <tbody id="corpoRelatorio"></tbody>
-                </table>
-            </div>
-                  <div style="display: flex; gap: 6px; margin-top: 8px;">
-      <button type="button" onclick="visualizarApenasFiltro('coleta')" style="flex: 1; margin: 0; padding: 9px 8px; background-color: #0f172a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
-        👁️ Visualizar
-      </button>
-      <button type="button" onclick="compartilharApenasFiltro('coleta')" style="flex: 1; margin: 0; padding: 9px 8px; background-color: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
-        📤 Compartilhar
-      </button>
-    </div>
-
+ 
             <button type="button" class="ghost no-print preview-ocultar" style="margin-top: 10px;" onclick="exportarLista()">Exportar Lista (CSV)</button>
         </div>
         <div id="boxCsv" class="step-box hidden no-print preview-ocultar">
@@ -1125,10 +1074,41 @@
             <div id="statusCsv" class="hint">Nenhum CSV importado ainda.
         </div>
 
-        <div class="step-box no-print preview-ocultar">
-            <label>Itens Registrados Hoje:</label>
-            <ul id="listaRegistros" style="padding-left: 20px; font-size: 14px;"></ul>
+           <div class="step-box no-print preview-ocultar">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+        <label style="margin: 0;">Itens Registrados Hoje:</label>
+        <button type="button" id="btnToggleItensHoje" onclick="alternarListaHoje()" style="width: auto; margin: 0; padding: 6px 10px; background: #e2e8f0; color: #0f172a; border: none; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
+          ▼ Mostrar itens
+        </button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+        <div>
+          <label for="filtroHojeInicio" style="display: block; font-size: 0.78rem; color: #334155; margin-bottom: 2px;">Inicial</label>
+          <input type="date" id="filtroHojeInicio" style="width: 100%; margin: 0;">
         </div>
+        <div>
+          <label for="filtroHojeFim" style="display: block; font-size: 0.78rem; color: #334155; margin-bottom: 2px;">Final</label>
+          <input type="date" id="filtroHojeFim" style="width: 100%; margin: 0;">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+        <button type="button" onclick="filtrarItensHoje()" style="flex: 1; margin: 0; padding: 9px; background: #1976d2; color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;">
+          Filtrar
+        </button>
+        <button type="button" onclick="limparFiltroHoje()" title="Limpar filtro" style="width: 42px; margin: 0; padding: 9px 0; background: #e2e8f0; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 700; cursor: pointer;">
+          ↺
+        </button>
+      </div>
+
+      <input type="text" id="filtroHojeTexto" oninput="filtrarItensHoje(false)" placeholder="Digite o nome ou código..." style="width: 100%; margin: 0;">
+
+      <div id="quadradoItensHoje" class="hidden" style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e8f0;">
+        <ul id="listaRegistros" style="padding-left: 20px; font-size: 14px;"></ul>
+      </div>
+    </div>
+
     </div>
     <!-- === MÓDULO CHECKLIST / VISTORIA === -->
 <div id="moduloChecklist" style="display: none;">
