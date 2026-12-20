@@ -2532,8 +2532,22 @@ function filtrarPorColeta() {
   }
   renderizarRelatorio();
 }
+function preencherVencimento7Dias(forcar = false) {
+  const inputIni = document.getElementById("filtroDataVencimentoInicio");
+  const inputFim = document.getElementById("filtroDataVencimentoFim");
+  if (!inputIni || !inputFim) return;
+
+  if (forcar || (!inputIni.value && !inputFim.value)) {
+    const hoje = new Date();
+    const seteDias = new Date(hoje);
+    seteDias.setDate(hoje.getDate() + 7);
+    inputIni.value = hoje.toLocaleDateString("en-CA");
+    inputFim.value = seteDias.toLocaleDateString("en-CA");
+  }
+}
 
 function filtrarPorVencimento() {
+    preencherVencimento7Dias(false);
   const vencInicio = document.getElementById("filtroDataVencimentoInicio").value;
   const vencFim = document.getElementById("filtroDataVencimentoFim").value;
   const tbody = document.getElementById("tabelaCorpoVencimento");
