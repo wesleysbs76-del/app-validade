@@ -6812,28 +6812,6 @@ appConteudo.style.display = "none";
         );
     }
 
-   function destravarAudioCelularControl() {
-  if (!("speechSynthesis" in window)) return;
-  try {
-    window.speechSynthesis.resume();
-    const silencio = new SpeechSynthesisUtterance(" ");
-    silencio.lang = "pt-BR";
-    silencio.volume = 0.01;
-    silencio.rate = 2;
-    window.speechSynthesis.speak(silencio);
-  } catch (_) {}
-}
-
-// Destrava o áudio em qualquer toque nos botões do painel da Control
-document.addEventListener("click", (ev) => {
-  if (ev.target && ev.target.closest("#btnVozControl, button")) {
-    const txt = (ev.target.innerText || "").toLowerCase();
-    if (txt.includes("ativar voz") || txt.includes("testar") || ev.target.closest('[onclick*="enviarPerguntaControl"]')) {
-      destravarAudioCelularControl();
-    }
-  }
-}, { passive: true });
-
 function falarRespostaControl(texto) {
   if (!vozFaladaControlAtiva || !("speechSynthesis" in window) || !texto) return;
 
