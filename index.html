@@ -2719,12 +2719,12 @@ function filtrarPorVencimento() {
            const chaveConf = `${(reg.descricao || "").trim().toUpperCase()}|${reg.data || ""}|${(reg.codigo || reg.cod || "").trim()}`;
       const conferidos = obterConferidosVencimento();
 
-      if (diff <= 1) {
+            if (diff <= 1) {
         const jaConferido = Boolean(conferidos[chaveConf]);
         tr.dataset.chaveConf = chaveConf;
-        tr.style.cursor = "pointer";
+        tr.style.cursor = jaConferido ? "default" : "pointer";
         tr.title = jaConferido
-          ? "Conferência realizada (clique para voltar para vermelho)"
+          ? "Conferência realizada (somente admin pode desmarcar no lápis de edição)"
           : "Clique para marcar conferência realizada";
 
         if (jaConferido) {
@@ -2735,18 +2735,16 @@ function filtrarPorVencimento() {
           tr.style.color = "#dc2626";
           tr.style.backgroundColor = "";
           tr.style.fontWeight = "700";
-        }
 
-        tr.addEventListener("click", () => {
-          const mapa = obterConferidosVencimento();
-          if (mapa[chaveConf]) {
-            delete mapa[chaveConf];
-          } else {
+          tr.addEventListener("click", () => {
+            const confirmar = window.confirm("Deseja marcar o produto?");
+            if (!confirmar) return;
+            const mapa = obterConferidosVencimento();
             mapa[chaveConf] = true;
-          }
-          localStorage.setItem("supercontrol_venc_conferidos", JSON.stringify(mapa));
-          filtrarPorVencimento();
-        });
+            localStorage.setItem("supercontrol_venc_conferidos", JSON.stringify(mapa));
+            filtrarPorVencimento();
+          });
+        }
       }
 
             const tag = diff < 0 ? " (vencido)" : "";
