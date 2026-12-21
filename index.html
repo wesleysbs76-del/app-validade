@@ -697,6 +697,35 @@
   }
 }
 @media print {
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento),
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) * {
+    display: block !important;
+    visibility: visible !important;
+  }
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) thead {
+    display: table-header-group !important;
+  }
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) tbody {
+    display: table-row-group !important;
+  }
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) tr {
+    display: table-row !important;
+  }
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) th,
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) td {
+    display: table-cell !important;
+  }
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) input,
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) button,
+  body:not(:has(#modalVisualizacaoLimpa)) .no-print:has(#tabelaCorpoVencimento) label {
+    display: none !important;
+  }
+
   body:has(#modalVisualizacaoLimpa) > *:not(#modalVisualizacaoLimpa) {
     display: none !important;
   }
@@ -711,13 +740,17 @@
     width: 100% !important;
     padding: 0 !important;
     background: #ffffff !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }
   #modalVisualizacaoLimpa .no-print {
     display: none !important;
   }
+
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
 }
+
 
     </style>
          <script>
