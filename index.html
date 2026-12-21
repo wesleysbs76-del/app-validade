@@ -2868,37 +2868,73 @@ window.filtrarItensHoje = function (abrirAutomatico = true) {
   const lista = document.getElementById("listaRegistros") || caixa;
   if (!caixa || !lista) return;
 
-  const ini = document.getElementById("filtroHojeInicio")?.value || "";
-  const fim = document.getElementById("filtroHojeFim")?.value || "";
+  const ini = (document.getElementById("filtroHojeInicio")?.value || "").trim();
+  const fim = (document.getElementById("filtroHojeFim")?.value || "").trim();
   const termo = (document.getElementById("filtroHojeTexto")?.value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
 
-  const itens = Array.from(lista.querySelectorAll(":scope > li, :scope > div, tbody tr"));
+  const itens = Array.from(lista.children);
+  let visiveis = 0;
 
-  for (const el of itens) {
-    const textoBruto = (el.innerText || el.textContent || "");
-    const texto = textoBruto.replace(/\s+/g, " ").trim().toLowerCase();
-    let ok = !termo || texto.includes(termo);
+  itens.forEach((el, idx) => {
+    const htmlItem = el.innerHTML || "";
+    const matchIdx = htmlItem.match(/(?:editar|excluir|remover|deletar)\w*\(\s*(\d+)\s*\)/i);
+    const reg = (typeof registros !== "undefined" && Array.isArray(registros))
+      ? registros[matchIdx ? Number(matchIdx[1]) : idx]
+      : null;
+
+    const textoBruto = [
+      el.innerText || el.textContent || "",
+      reg?.descricao || "",
+      reg?.codigo || reg?.cod || "",
+      reg?.departamento || ""
+    ].join(" ");
+
+    const textoNorm = textoBruto
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+    let ok = !termo || textoNorm.includes(termo);
 
     if (ok && (ini || fim)) {
       const datasIso = [];
-      const matchesBr = textoBruto.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g);
-      for (const m of matchesBr) {
+      if (reg?.data) datasIso.push(String(reg.data).slice(0, 10));
+      if (reg?.dataColeta) datasIso.push(String(reg.dataColeta).slice(0, 10));
+
+      for (const m of textoBruto.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)) {
         datasIso.push(`${m[3]}-${m[2]}-${m[1]}`);
       }
-      const matchesIso = textoBruto.matchAll(/(\d{4})-(\d{2})-(\d{2})/g);
-      for (const m of matchesIso) {
+      for (const m of textoBruto.matchAll(/(\d{4})-(\d{2})-(\d{2})/g)) {
         datasIso.push(`${m[1]}-${m[2]}-${m[3]}`);
       }
 
-      if (datasIso.length > 0) {
-        ok = datasIso.some(d => (!ini || d >= ini) && (!fim || d <= fim));
-      }
+      ok = datasIso.length > 0 && datasIso.some(d => (!ini || d >= ini) && (!fim || d <= fim));
     }
 
-    el.style.display = ok ? "" : "none";
+    if (ok) {
+      el.style.removeProperty("display");
+      visiveis++;
+    } else {
+      el.style.setProperty("display", "none", "important");
+    }
+  });
+
+  const avisoAntigo = document.getElementById("avisoSemItemHoje");
+  if (avisoAntigo) avisoAntigo.remove();
+
+  if (visiveis === 0) {
+    const aviso = document.createElement("div");
+    aviso.id = "avisoSemItemHoje";
+    aviso.style.cssText = "padding: 8px; color: #475569; font-size: 13px;";
+    aviso.innerText = "Nenhum item encontrado para esse filtro.";
+    caixa.appendChild(aviso);
   }
 
   if (abrirAutomatico) {
@@ -2914,16 +2950,18 @@ window.limparFiltroHoje = function () {
   if (fim) fim.value = "";
   if (txt) txt.value = "";
 
+  const avisoAntigo = document.getElementById("avisoSemItemHoje");
+  if (avisoAntigo) avisoAntigo.remove();
+
   const lista = document.getElementById("listaRegistros") || document.getElementById("quadradoItensHoje");
   if (lista) {
-    lista.querySelectorAll(":scope > li, :scope > div, tbody tr").forEach(el => {
-      el.style.display = "";
+    Array.from(lista.children).forEach(el => {
+      el.style.removeProperty("display");
     });
   }
 
   window.alternarListaHoje(false);
 };
-
 
 window.alternarBlocoSetores = function () {
   const box = document.getElementById("barraFiltroSetoresRelatorio");
