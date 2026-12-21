@@ -2655,7 +2655,8 @@ function filtrarPorVencimento() {
         tr.style.fontWeight = "700";
       }
 
-            const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : "";
+            const tag = diff < 0 ? " (vencido)" : "";
+
 
       const tdData = document.createElement("td");
       tdData.innerText = isoParaBr(reg.data) + tag;
