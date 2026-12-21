@@ -2501,20 +2501,25 @@ function limparFiltroColeta() {
   overlay.id = "modalVisualizacaoLimpa";
   overlay.style.cssText = "position:fixed; inset:0; background:#e2e8f0; z-index:99999; overflow-y:auto; padding:24px 12px; font-family:sans-serif;";
 
+    const telaCelular = window.innerWidth <= 640;
+  const fonteTabela = telaCelular ? "clamp(8.5px, 2.4vw, 11px)" : "13px";
+  const padCelula = telaCelular ? "4px 4px" : "5px 8px";
+  const padFolha = telaCelular ? "10px 6px" : "16mm 14mm";
+
   overlay.innerHTML = `
-    <div class="no-print" style="max-width:210mm; margin:0 auto 12px auto; display:flex; gap:8px; justify-content:flex-end;">
+    <div class="no-print" style="width:fit-content; max-width:100%; margin:0 auto 12px auto; display:flex; gap:8px; justify-content:flex-end;">
       <button type="button" onclick="window.print()" style="width:auto; margin:0; padding:10px 18px; background:#1976d2; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">🖨️ Imprimir</button>
       <button type="button" onclick="document.getElementById('modalVisualizacaoLimpa').remove()" style="width:auto; margin:0; padding:10px 18px; background:#dc2626; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">✕ Fechar</button>
     </div>
-    <div style="max-width:210mm; min-height:297mm; margin:0 auto; background:#ffffff; padding:16mm 14mm; box-shadow:0 6px 24px rgba(15,23,42,0.18); box-sizing:border-box;">
-      <h2 style="margin:0 0 4px 0; color:#0f172a; font-size:18px;">${titulo}</h2>
-      ${periodo ? `<p style="margin:0 0 12px 0; color:#475569; font-size:13px;">${periodo}</p>` : ""}
-            <table style="width:auto; min-width:100%; border-collapse:collapse; font-size:13px; color:#0f172a;">
+    <div style="width:fit-content; max-width:100%; min-height:297mm; margin:0 auto; background:#ffffff; padding:${padFolha}; box-shadow:0 6px 24px rgba(15,23,42,0.18); box-sizing:border-box;">
+      <h2 style="margin:0 0 4px 0; color:#0f172a; font-size:${telaCelular ? "14px" : "18px"};">${titulo}</h2>
+      ${periodo ? `<p style="margin:0 0 10px 0; color:#475569; font-size:${telaCelular ? "11px" : "13px"};">${periodo}</p>` : ""}
+      <table style="width:${telaCelular ? "100%" : "auto"}; border-collapse:collapse; font-size:${fonteTabela}; color:#0f172a;">
         <thead>
           <tr style="background:#f1f5f9; text-align:left;">
-            <th style="border:1px solid #cbd5e1; padding:6px 8px; width:1%; white-space:nowrap;">Validade</th>
-            <th style="border:1px solid #cbd5e1; padding:6px 8px;">Produto</th>
-            <th style="border:1px solid #cbd5e1; padding:6px 8px; width:1%; white-space:nowrap;">Código</th>
+            <th style="border:1px solid #cbd5e1; padding:${padCelula}; width:1%; white-space:nowrap;">Validade</th>
+            <th style="border:1px solid #cbd5e1; padding:${padCelula};">Produto</th>
+            <th style="border:1px solid #cbd5e1; padding:${padCelula}; width:1%; white-space:nowrap;">Código</th>
           </tr>
         </thead>
         <tbody>${tbodyOriginal.innerHTML}</tbody>
@@ -2526,15 +2531,17 @@ function limparFiltroColeta() {
     const tds = tr.querySelectorAll("td");
     tds.forEach((td, idx) => {
       td.style.border = "1px solid #cbd5e1";
-      td.style.padding = "5px 8px";
+      td.style.padding = padCelula;
       if (tds.length === 3 && (idx === 0 || idx === 2)) {
         td.style.width = "1%";
         td.style.whiteSpace = "nowrap";
       } else if (tds.length === 3 && idx === 1) {
-        td.style.whiteSpace = "nowrap";
+        td.style.whiteSpace = telaCelular ? "normal" : "nowrap";
+        td.style.wordBreak = telaCelular ? "break-word" : "normal";
       }
     });
   });
+
 
   document.body.appendChild(overlay);
 }
