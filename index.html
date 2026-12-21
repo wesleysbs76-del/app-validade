@@ -2849,6 +2849,82 @@ function obterConferidosVencimento() {
   registros._bloqueioDuplicadoAtivo = true;
 })();
 
+window.alternarListaHoje = function (forcarAbrir) {
+  const caixa = document.getElementById("quadradoItensHoje");
+  const btn = document.getElementById("btnToggleItensHoje");
+  if (!caixa) return;
+
+  const abrir = typeof forcarAbrir === "boolean"
+    ? forcarAbrir
+    : caixa.classList.contains("hidden");
+
+  caixa.classList.toggle("hidden", !abrir);
+  caixa.style.display = abrir ? "block" : "none";
+  if (btn) btn.innerText = abrir ? "▲ Ocultar itens" : "▼ Mostrar itens";
+};
+
+window.filtrarItensHoje = function (abrirAutomatico = true) {
+  const caixa = document.getElementById("quadradoItensHoje");
+  const lista = document.getElementById("listaRegistros") || caixa;
+  if (!caixa || !lista) return;
+
+  const ini = document.getElementById("filtroHojeInicio")?.value || "";
+  const fim = document.getElementById("filtroHojeFim")?.value || "";
+  const termo = (document.getElementById("filtroHojeTexto")?.value || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+  const itens = Array.from(lista.querySelectorAll(":scope > li, :scope > div, tbody tr"));
+
+  for (const el of itens) {
+    const textoBruto = (el.innerText || el.textContent || "");
+    const texto = textoBruto.replace(/\s+/g, " ").trim().toLowerCase();
+    let ok = !termo || texto.includes(termo);
+
+    if (ok && (ini || fim)) {
+      const datasIso = [];
+      const matchesBr = textoBruto.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g);
+      for (const m of matchesBr) {
+        datasIso.push(`${m[3]}-${m[2]}-${m[1]}`);
+      }
+      const matchesIso = textoBruto.matchAll(/(\d{4})-(\d{2})-(\d{2})/g);
+      for (const m of matchesIso) {
+        datasIso.push(`${m[1]}-${m[2]}-${m[3]}`);
+      }
+
+      if (datasIso.length > 0) {
+        ok = datasIso.some(d => (!ini || d >= ini) && (!fim || d <= fim));
+      }
+    }
+
+    el.style.display = ok ? "" : "none";
+  }
+
+  if (abrirAutomatico) {
+    window.alternarListaHoje(true);
+  }
+};
+
+window.limparFiltroHoje = function () {
+  const ini = document.getElementById("filtroHojeInicio");
+  const fim = document.getElementById("filtroHojeFim");
+  const txt = document.getElementById("filtroHojeTexto");
+  if (ini) ini.value = "";
+  if (fim) fim.value = "";
+  if (txt) txt.value = "";
+
+  const lista = document.getElementById("listaRegistros") || document.getElementById("quadradoItensHoje");
+  if (lista) {
+    lista.querySelectorAll(":scope > li, :scope > div, tbody tr").forEach(el => {
+      el.style.display = "";
+    });
+  }
+
+  window.alternarListaHoje(false);
+};
+
+
 window.alternarBlocoSetores = function () {
   const box = document.getElementById("barraFiltroSetoresRelatorio");
   const btn = document.getElementById("btnToggleFiltroSetores");
