@@ -2543,11 +2543,20 @@ function limparFiltroColeta() {
     });
   });
 
-  if (!telaCelular) {
+    if (!telaCelular) {
     const tbl = overlay.querySelector("#tabelaFolhaLimpa");
     if (tbl) {
+      tbl.style.setProperty("display", "inline-table", "important");
       tbl.style.setProperty("width", "auto", "important");
       tbl.style.setProperty("min-width", "0", "important");
+      tbl.style.setProperty("max-width", "none", "important");
+      tbl.style.setProperty("table-layout", "auto", "important");
+      tbl.querySelectorAll("th, td").forEach(cel => {
+        if (!cel.hasAttribute("colspan")) {
+          cel.style.setProperty("width", "1%", "important");
+          cel.style.setProperty("white-space", "nowrap", "important");
+        }
+      });
     }
   }
 
