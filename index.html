@@ -1004,35 +1004,38 @@
                 </button>
 
                 <div id="opcoesRelatorio" class="hidden">
-                    <div style="margin-bottom: 10px;">
-                        <button type="button" class="small-btn" data-dias="1" onclick="selecionarPrazoRelatorio(1)">1 dia</button>
-                        <button type="button" class="small-btn ativo" data-dias="10" onclick="selecionarPrazoRelatorio(10)">10 dias</button>
-                        <button type="button" class="small-btn" data-dias="20" onclick="selecionarPrazoRelatorio(20)">20 dias</button>
-                        <button type="button" class="small-btn" data-dias="30" onclick="selecionarPrazoRelatorio(30)">30 dias</button>
-                    </div>
+                            <div class="topo-fixo-relatorio no-print">
+          <div class="linha-dias-notificacao">
+            <div class="grupo-dias-fixo">
+              <button type="button" class="small-btn" data-dias="1" onclick="selecionarPrazoRelatorio(1)">1 dia</button>
+              <button type="button" class="small-btn ativo" data-dias="10" onclick="selecionarPrazoRelatorio(10)">10 dias</button>
+              <button type="button" class="small-btn" data-dias="20" onclick="selecionarPrazoRelatorio(20)">20 dias</button>
+              <button type="button" class="small-btn" data-dias="30" onclick="selecionarPrazoRelatorio(30)">30 dias</button>
+            </div>
+            <div class="grupo-notif-direita">
+              <label class="notif-toggle" style="margin: 0; display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)" style="width: auto; margin: 0;">
+                <span>Ativar notificações</span>
+              </label>
+            </div>
+          </div>
+        </div>
 
-                    <div class="grid-2">
-                        <div>
-                            <label for="dataInicioRelatorio">Data inicial</label>
-                            <input type="date" id="dataInicioRelatorio" onchange="aoMudarPeriodoManual()">
-                        </div>
-                        <div>
-                            <label for="dataFimRelatorio">Data final</label>
-                            <input type="date" id="dataFimRelatorio" onchange="aoMudarPeriodoManual()">
-                        </div>
-                    </div>
+        <div class="grid-2">
+          <div>
+            <label for="dataInicioRelatorio">Data inicial</label>
+            <input type="date" id="dataInicioRelatorio" onchange="aoMudarPeriodoManual()">
+          </div>
+          <div>
+            <label for="dataFimRelatorio">Data final</label>
+            <input type="date" id="dataFimRelatorio" onchange="aoMudarPeriodoManual()">
+          </div>
+        </div>
 
-                    <label for="filtroDeptoRelatorio">Departamento</label>
-                    <select id="filtroDeptoRelatorio" onchange="aoMudarFiltroRelatorio()">
-                        <option value="__todos__">Todos os departamentos</option>
-                    </select>
-
-                    <div class="notif-linha">
-                        <label class="notif-toggle">
-                            <input type="checkbox" id="ativarNotificacoes" onchange="alternarNotificacoes(this.checked)">
-                            Ativar notificações
-                        </label>
-                    </div>
+        <label for="filtroDeptoRelatorio">Departamento</label>
+        <select id="filtroDeptoRelatorio" onchange="aoMudarFiltroRelatorio()">
+          <option value="__todos__">Todos os departamentos</option>
+        </select>
 
                     <div id="opcoesNotificacao" class="hidden">
                         <div class="notif-linha">
