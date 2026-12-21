@@ -2741,6 +2741,31 @@ function filtrarPorVencimento() {
   }
 
 }
+window.alternarBlocoSetores = function () {
+  const box = document.getElementById("barraFiltroSetoresRelatorio");
+  const btn = document.getElementById("btnToggleFiltroSetores");
+  if (!box) return;
+  const ocultar = !box.classList.contains("hidden");
+  box.classList.toggle("hidden", ocultar);
+  box.style.display = ocultar ? "none" : "block";
+  if (btn) btn.innerText = ocultar ? "▢" : "▣";
+};
+
+document.addEventListener("change", (ev) => {
+  const alvo = ev.target;
+  if (alvo && alvo.closest("#barraFiltroSetoresRelatorio") && alvo.matches('input[type="checkbox"]')) {
+    if (typeof filtrarPorVencimento === "function") filtrarPorVencimento();
+  }
+});
+
+document.addEventListener("click", (ev) => {
+  const btnSetor = ev.target && ev.target.closest("#barraFiltroSetoresRelatorio button, #barraFiltroSetoresRelatorio a");
+  if (btnSetor) {
+    setTimeout(() => {
+      if (typeof filtrarPorVencimento === "function") filtrarPorVencimento();
+    }, 50);
+  }
+});
 
 function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
