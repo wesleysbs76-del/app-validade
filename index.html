@@ -1058,8 +1058,12 @@
                         <button type="button" class="icon-btn hidden" onclick="compartilharRelatorioPdf()">
   <span>📤 Compartilhar PDF</span>
 </button>
+          <button type="button" id="btnToggleFiltroSetores" onclick="alternarBlocoSetores()" title="Mostrar ou minimizar filtro de setores" style="width: 38px; min-width: 38px; height: 38px; margin: 0 0 0 auto; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; cursor: pointer;">
+            ▢
+          </button>
+
 </div>
-         <div id="barraFiltroSetoresRelatorio" class="no-print" style="margin: 10px 0 12px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+                <div id="barraFiltroSetoresRelatorio" class="no-print hidden" style="margin: 10px 0 12px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
     <strong style="font-size: 0.85rem; color: #1e293b;">📍 Filtrar setores no relatório:</strong>
     <div style="display: flex; gap: 10px;">
@@ -1070,7 +1074,6 @@
   <div id="listaCheckboxesSetoresRelatorio" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
 </div>
        
-
                 <div class="relatorio-cabecalho">
                     <h3>Relatório de Produtos Próximos do Vencimento</h3>
                     <p id="subtituloRelatorio"></p>
@@ -2674,9 +2677,31 @@ function filtrarPorVencimento() {
     return;
   }
 
-    const gruposPorSetor = agruparItensPorSetor(itensVenc);
-  const setoresOrdenados = Object.keys(gruposPorSetor).sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const boxSetores = document.getElementById("barraFiltroSetoresRelatorio");
+  const checksSetor = boxSetores
+    ? Array.from(boxSetores.querySelectorAll('input[type="checkbox"]'))
+    : [];
 
+  let itensFiltradosPorSetor = itensVenc;
+  if (checksSetor.length > 0) {
+    const setoresMarcados = checksSetor
+      .filter(ch => ch.checked)
+      .map(ch => (ch.value || ch.closest("label")?.innerText || ch.parentElement?.innerText || "").trim().toUpperCase())
+      .filter(Boolean);
+
+    itensFiltradosPorSetor = itensVenc.filter(reg => {
+      const setorItem = (reg.departamento || "Sem setor").trim().toUpperCase();
+      return setoresMarcados.includes(setorItem);
+    });
+
+    if (!itensFiltradosPorSetor.length) {
+      tbody.innerHTML = `<tr><td colspan="3" style="padding: 8px; color: #475569;">Nenhum setor selecionado com itens nesse período.</td></tr>`;
+      return;
+    }
+  }
+
+  const gruposPorSetor = agruparItensPorSetor(itensFiltradosPorSetor);
+  const setoresOrdenados = Object.keys(gruposPorSetor).sort((a, b) => a.localeCompare(b, "pt-BR"));
   for (const setor of setoresOrdenados) {
     const trSetor = document.createElement("tr");
     const tdSetor = document.createElement("td");
