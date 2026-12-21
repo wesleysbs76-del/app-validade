@@ -2716,9 +2716,37 @@ function filtrarPorVencimento() {
       const tr = document.createElement("tr");
 
       // Destaca em vermelho quem vence hoje (diff === 0), amanhã (diff === 1) ou já venceu (diff < 0)
+           const chaveConf = `${(reg.descricao || "").trim().toUpperCase()}|${reg.data || ""}|${(reg.codigo || reg.cod || "").trim()}`;
+      const conferidos = obterConferidosVencimento();
+
       if (diff <= 1) {
-        tr.style.color = "#dc2626";
-        tr.style.fontWeight = "700";
+        const jaConferido = Boolean(conferidos[chaveConf]);
+        tr.dataset.chaveConf = chaveConf;
+        tr.style.cursor = "pointer";
+        tr.title = jaConferido
+          ? "Conferência realizada (clique para voltar para vermelho)"
+          : "Clique para marcar conferência realizada";
+
+        if (jaConferido) {
+          tr.style.color = "#2563eb";
+          tr.style.backgroundColor = "#dbeafe";
+          tr.style.fontWeight = "700";
+        } else {
+          tr.style.color = "#dc2626";
+          tr.style.backgroundColor = "";
+          tr.style.fontWeight = "700";
+        }
+
+        tr.addEventListener("click", () => {
+          const mapa = obterConferidosVencimento();
+          if (mapa[chaveConf]) {
+            delete mapa[chaveConf];
+          } else {
+            mapa[chaveConf] = true;
+          }
+          localStorage.setItem("supercontrol_venc_conferidos", JSON.stringify(mapa));
+          filtrarPorVencimento();
+        });
       }
 
             const tag = diff < 0 ? " (vencido)" : "";
@@ -2741,6 +2769,51 @@ function filtrarPorVencimento() {
   }
 
 }
+function obterConferidosVencimento() {
+  try {
+    return JSON.parse(localStorage.getItem("supercontrol_venc_conferidos") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+(function ativarBloqueioDuplicadoColeta() {
+  if (typeof registros === "undefined" || !Array.isArray(registros) || registros._bloqueioDuplicadoAtivo) {
+    return;
+  }
+
+  const pushOriginal = registros.push.bind(registros);
+  registros.push = function (...novosItens) {
+    const aceitos = [];
+
+    for (const item of novosItens) {
+      if (item && typeof item === "object") {
+        const descNova = String(item.descricao || "").replace(/\s+/g, " ").trim().toUpperCase();
+        const dataNova = String(item.data || "").trim();
+
+        const jaExiste = [...registros, ...aceitos].some(r => {
+          if (!r || typeof r !== "object") return false;
+          const descAtual = String(r.descricao || "").replace(/\s+/g, " ").trim().toUpperCase();
+          const dataAtual = String(r.data || "").trim();
+          return descNova && dataNova && descAtual === descNova && dataAtual === dataNova;
+        });
+
+        if (jaExiste) {
+          continue;
+        }
+      }
+      aceitos.push(item);
+    }
+
+    if (!aceitos.length) {
+      return registros.length;
+    }
+    return pushOriginal(...aceitos);
+  };
+
+  registros._bloqueioDuplicadoAtivo = true;
+})();
+
 window.alternarBlocoSetores = function () {
   const box = document.getElementById("barraFiltroSetoresRelatorio");
   const btn = document.getElementById("btnToggleFiltroSetores");
