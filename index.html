@@ -2543,17 +2543,27 @@ function limparFiltroColeta() {
     });
   });
 
-    if (!telaCelular) {
+     if (!telaCelular) {
     const tbl = overlay.querySelector("#tabelaFolhaLimpa");
     if (tbl) {
-      tbl.style.setProperty("display", "inline-table", "important");
+      const folha = tbl.parentElement;
+      if (folha) {
+        folha.style.setProperty("width", "fit-content", "important");
+        folha.style.setProperty("min-width", "0", "important");
+        folha.style.setProperty("max-width", "96vw", "important");
+        folha.style.setProperty("padding", "12px 14px", "important");
+      }
+      tbl.style.setProperty("display", "table", "important");
       tbl.style.setProperty("width", "auto", "important");
       tbl.style.setProperty("min-width", "0", "important");
       tbl.style.setProperty("max-width", "none", "important");
       tbl.style.setProperty("table-layout", "auto", "important");
       tbl.querySelectorAll("th, td").forEach(cel => {
+        cel.style.setProperty("width", "auto", "important");
+        cel.style.setProperty("min-width", "0", "important");
+        cel.style.setProperty("max-width", "none", "important");
+        cel.style.setProperty("padding", "3px 6px", "important");
         if (!cel.hasAttribute("colspan")) {
-          cel.style.setProperty("width", "1%", "important");
           cel.style.setProperty("white-space", "nowrap", "important");
         }
       });
