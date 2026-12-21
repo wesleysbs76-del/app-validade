@@ -2514,7 +2514,8 @@ function limparFiltroColeta() {
     <div style="width:fit-content; max-width:100%; min-height:297mm; margin:0 auto; background:#ffffff; padding:${padFolha}; box-shadow:0 6px 24px rgba(15,23,42,0.18); box-sizing:border-box;">
       <h2 style="margin:0 0 4px 0; color:#0f172a; font-size:${telaCelular ? "14px" : "18px"};">${titulo}</h2>
       ${periodo ? `<p style="margin:0 0 10px 0; color:#475569; font-size:${telaCelular ? "11px" : "13px"};">${periodo}</p>` : ""}
-      <table style="width:${telaCelular ? "100%" : "auto"}; border-collapse:collapse; font-size:${fonteTabela}; color:#0f172a;">
+      <table id="tabelaFolhaLimpa" style="width:${telaCelular ? "100%" : "auto"}; border-collapse:collapse; font-size:${fonteTabela}; color:#0f172a;">
+
         <thead>
           <tr style="background:#f1f5f9; text-align:left;">
             <th style="border:1px solid #cbd5e1; padding:${padCelula}; width:1%; white-space:nowrap;">Validade</th>
@@ -2542,6 +2543,13 @@ function limparFiltroColeta() {
     });
   });
 
+  if (!telaCelular) {
+    const tbl = overlay.querySelector("#tabelaFolhaLimpa");
+    if (tbl) {
+      tbl.style.setProperty("width", "auto", "important");
+      tbl.style.setProperty("min-width", "0", "important");
+    }
+  }
 
   document.body.appendChild(overlay);
 }
