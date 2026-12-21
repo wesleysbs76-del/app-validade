@@ -2509,12 +2509,12 @@ function limparFiltroColeta() {
     <div style="max-width:210mm; min-height:297mm; margin:0 auto; background:#ffffff; padding:16mm 14mm; box-shadow:0 6px 24px rgba(15,23,42,0.18); box-sizing:border-box;">
       <h2 style="margin:0 0 4px 0; color:#0f172a; font-size:18px;">${titulo}</h2>
       ${periodo ? `<p style="margin:0 0 12px 0; color:#475569; font-size:13px;">${periodo}</p>` : ""}
-      <table style="width:100%; border-collapse:collapse; font-size:13px; color:#0f172a;">
+            <table style="width:auto; min-width:100%; border-collapse:collapse; font-size:13px; color:#0f172a;">
         <thead>
           <tr style="background:#f1f5f9; text-align:left;">
-            <th style="border:1px solid #cbd5e1; padding:7px 8px; width:130px;">Validade</th>
-            <th style="border:1px solid #cbd5e1; padding:7px 8px;">Produto</th>
-            <th style="border:1px solid #cbd5e1; padding:7px 8px; width:140px;">Código</th>
+            <th style="border:1px solid #cbd5e1; padding:6px 8px; width:1%; white-space:nowrap;">Validade</th>
+            <th style="border:1px solid #cbd5e1; padding:6px 8px;">Produto</th>
+            <th style="border:1px solid #cbd5e1; padding:6px 8px; width:1%; white-space:nowrap;">Código</th>
           </tr>
         </thead>
         <tbody>${tbodyOriginal.innerHTML}</tbody>
@@ -2522,9 +2522,18 @@ function limparFiltroColeta() {
     </div>
   `;
 
-  overlay.querySelectorAll("tbody td").forEach(td => {
-    td.style.border = "1px solid #cbd5e1";
-    td.style.padding = "6px 8px";
+  overlay.querySelectorAll("tbody tr").forEach(tr => {
+    const tds = tr.querySelectorAll("td");
+    tds.forEach((td, idx) => {
+      td.style.border = "1px solid #cbd5e1";
+      td.style.padding = "5px 8px";
+      if (tds.length === 3 && (idx === 0 || idx === 2)) {
+        td.style.width = "1%";
+        td.style.whiteSpace = "nowrap";
+      } else if (tds.length === 3 && idx === 1) {
+        td.style.whiteSpace = "nowrap";
+      }
+    });
   });
 
   document.body.appendChild(overlay);
@@ -2646,7 +2655,7 @@ function filtrarPorVencimento() {
         tr.style.fontWeight = "700";
       }
 
-      const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : diff === 1 ? " (amanhã)" : "";
+            const tag = diff < 0 ? " (vencido)" : diff === 0 ? " (hoje)" : "";
 
       const tdData = document.createElement("td");
       tdData.innerText = isoParaBr(reg.data) + tag;
