@@ -6842,28 +6842,40 @@ function falarRespostaControl(texto) {
     precisouPararMic = true;
     try { reconhecimentoControl.abort(); } catch (_) {}
   }
-
-  const iniciarFala = () => {
+    const iniciarFala = () => {
     window.speechSynthesis.cancel();
     window.speechSynthesis.resume();
 
+    if (typeof iaFalandoAgora !== "undefined") {
+      iaFalandoAgora = true;
+    }
+
     const vozEscolhida = escolherMelhorVozPtBr();
-    const partes = limpo.match(/[^.!?;]{1,160}(?:[.!?;]+|$)/g) || [limpo];
+    const partes = limpo.match(/[^.!?;]+[.!?;]?/g) || [limpo];
     let indice = 0;
 
     function falarProximaParte() {
       if (indice >= partes.length) {
+        if (typeof iaFalandoAgora !== "undefined") {
+          iaFalandoAgora = false;
+        }
         if (escutaControlAtiva) {
           setTimeout(() => {
             if (escutaControlAtiva) {
-              try { iniciarReconhecimentoVozControl(); } catch (_) {}
+              try {
+                iniciarReconhecimentoVozControl();
+              } catch (_) {}
             }
           }, 400);
         }
         return;
       }
 
-      const trecho = partes[indice++].trim();
+      const trecho = partes[indice++]
+        .replace(/\.{2,}/g, ", ")
+        .replace(/\.(?=\s|$)/g, "; ")
+        .trim();
+
       if (!trecho) {
         falarProximaParte();
         return;
@@ -6886,9 +6898,8 @@ function falarRespostaControl(texto) {
 
     falarProximaParte();
   };
-
+    
   setTimeout(iniciarFala, precisouPararMic ? 220 : 20);
-}
 
     window.alternarEscutaContinuaControl = function () {
         if (escutaControlAtiva) {
