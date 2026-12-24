@@ -6961,59 +6961,56 @@ function falarRespostaControl(texto) {
     }
   };
 
-        reconhecimentoControl.onresult = (event) => {
-            if (jaProcessouEstaFala) return;
+          reconhecimentoControl.onresult = (event) => {
+    let textoParcial = "";
+    let textoFinal = "";
 
-            let textoParcial = "";
-            let textoFinal = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const res = event.results[i];
+      if (res.isFinal) {
+        textoFinal += res[0].transcript + " ";
+      } else {
+        textoParcial += res[0].transcript + " ";
+      }
+    }
 
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const res = event.results[i];
-                if (res.isFinal) {
-                    textoFinal += res[0].transcript + " ";
-                } else {
-                    textoParcial += res[0].transcript + " ";
-                }
-            }
+    const status = document.getElementById("statusControlVoz");
+    const exibicao = (textoFinal || textoParcial).trim();
+    if (status && exibicao) {
+      status.innerText = `🎙️ "${exibicao}"`;
+    }
 
-            const status = document.getElementById("statusControlVoz");
-            const exibicao = (textoFinal || textoParcial).trim();
-            if (status && exibicao) {
-                status.innerText = `🎙️ "${exibicao}"`;
-            }
+    if (!textoFinal.trim()) return;
 
-            if (!textoFinal.trim()) return;
+    const falado = textoFinal.trim();
+    const matchWake = falado.match(/\b(control|controle|contrôle|controu|controlar|controles)\b[,:\s]*(.*)/i);
 
-            const falado = textoFinal.trim();
-            const matchWake = falado.match(/\b(control|controle|contrôle|controu|controlar|controles)\b[,:\s]*(.*)/i);
+    if (matchWake) {
+      const comandoDireto = (matchWake[2] || "").trim();
+      const painel = document.getElementById("painelControl");
+      if (painel && painel.classList.contains("hidden")) {
+        painel.classList.remove("hidden");
+      }
 
-            if (matchWake) {
-                jaProcessouEstaFala = true;
-                const comandoDireto = (matchWake[2] || "").trim();
-                const painel = document.getElementById("painelControl");
-                if (painel && painel.classList.contains("hidden")) {
-                    painel.classList.remove("hidden");
-                }
+      if (comandoDireto.length >= 3) {
+        aguardandoComandoPosWakeWord = false;
+        document.getElementById("inputPerguntaControl").value = comandoDireto;
+        enviarPerguntaControl();
+      } else {
+        aguardandoComandoPosWakeWord = true;
+        if (status) {
+          status.innerText = "Pode falar sua pergunta...";
+        }
+      }
+      return;
+    }
 
-                if (comandoDireto.length >= 3) {
-                    aguardandoComandoPosWakeWord = false;
-                    document.getElementById("inputPerguntaControl").value = comandoDireto;
-                    enviarPerguntaControl();
-                } else {
-                    aguardandoComandoPosWakeWord = true;
-                    const saudacao = obterSaudacaoHorario();
-                    const primeiroNome = (perfilAtual?.nome || "Wesley").split(" ")[0];
-                    const resp = `${saudacao} ${primeiroNome}! Como posso te ajudar hoje?`;
-                    adicionarMensagemControl(resp, "control");
-                    falarRespostaControl(resp);
-                }
-            } else if (aguardandoComandoPosWakeWord && falado.length >= 3) {
-                jaProcessouEstaFala = true;
-                aguardandoComandoPosWakeWord = false;
-                document.getElementById("inputPerguntaControl").value = falado;
-                enviarPerguntaControl();
-            }
-        };
+    if (aguardandoComandoPosWakeWord) {
+      aguardandoComandoPosWakeWord = false;
+      document.getElementById("inputPerguntaControl").value = falado;
+      enviarPerguntaControl();
+    }
+  };
 
           reconhecimentoControl.onerror = (e) => {
     const status = document.getElementById("statusControlVoz");
