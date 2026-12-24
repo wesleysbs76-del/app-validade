@@ -6934,7 +6934,7 @@ function falarRespostaControl(texto) {
   }
 
   if (reconhecimentoControl) {
-    try { reconhecimentoControl.onend = null; reconhecimentoControl.abort(); } catch (_) {}
+    try { reconhecimentoControl.onend = null; reconhecimentoControl.stop(); } catch (_) {}
   }
 
   reconhecimentoControl = new SpeechRec();
@@ -7015,7 +7015,7 @@ function falarRespostaControl(texto) {
             }
         };
 
-        reconhecimentoControl.onerror = (e) => {
+          reconhecimentoControl.onerror = (e) => {
     const status = document.getElementById("statusControlVoz");
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       escutaControlAtiva = false;
@@ -7023,9 +7023,8 @@ function falarRespostaControl(texto) {
       alert("Permissão de microfone bloqueada! Verifique se o site está em HTTPS.");
       return;
     }
-    // Ignora apenas "no-speech" (quando ninguém falou nada) e "aborted"
-    if (e.error !== "no-speech" && e.error !== "aborted") {
-      if (status) status.innerText = "⚠️ Erro no microfone: " + e.error;
+    if (e.error !== "no-speech") {
+      if (status) status.innerText = "Erro no microfone: " + e.error;
       console.warn("Erro voz Control:", e.error);
     }
   };
@@ -7040,20 +7039,19 @@ function falarRespostaControl(texto) {
             console.warn("Falha ao reiniciar voz:", err);
           }
         }
-      }, 350);
-     }
+      }, 600);
     }
   };
 
-        try {
-            reconhecimentoControl.start();
-        } catch (_) {
-            setTimeout(() => {
-                if (escutaControlAtiva) iniciarReconhecimentoVozControl();
-            }, 500);
-        }
-
-    function montarContextoOperacionalLoja() {
+  try {
+    reconhecimentoControl.start();
+  } catch (err) {
+    const status = document.getElementById("statusControlVoz");
+    if (status) status.innerText = "Falha ao iniciar mic: " + err.message;
+    console.warn("Falha start voz Control:", err);
+  }
+  }
+      function montarContextoOperacionalLoja() {
         const hoje = new Date();
         const hojeIso = dataHojeIso();
         const nomeUsuario = perfilAtual?.nome || "Colaborador";
