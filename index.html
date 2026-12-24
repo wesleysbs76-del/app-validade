@@ -6933,25 +6933,13 @@ function falarRespostaControl(texto) {
         if (status) {
             status.innerText = ativo ? 'Ouvindo... Diga "Control" + sua pergunta' : 'Toque no microfone ou diga "Control"';
         }
-    let conversaControlAtiva = false;
-let timerEnvioVozControl = null;
-let textoAcumuladoVozControl = "";
+    }
 
-function dispararPerguntaPorVozControl(textoBruto) {
-  const limpo = String(textoBruto || "").trim();
-  if (limpo.length < 2) return;
-
-  clearTimeout(timerEnvioVozControl);
-  timerEnvioVozControl = null;
-  textoAcumuladoVozControl = "";
-
-  const campo = document.getElementById("inputPerguntaControl");
-  if (!campo) return;
-  campo.value = limpo;
-  enviarPerguntaControl();
-}
+let conversaControlAtiva = false;
+let iaFalandoAgora = false;
 
 function iniciarReconhecimentoVozControl() {
+  const status = document.getElementById("statusControlVoz");
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec || !escutaControlAtiva) return;
 
@@ -6969,7 +6957,6 @@ function iniciarReconhecimentoVozControl() {
   reconhecimentoControl.maxAlternatives = 1;
 
   reconhecimentoControl.onstart = () => {
-    const status = document.getElementById("statusControlVoz");
     if (status && escutaControlAtiva) {
       status.innerText = conversaControlAtiva
         ? "Conversa ativa! Pode falar sua pergunta..."
@@ -6990,17 +6977,17 @@ function iniciarReconhecimentoVozControl() {
       }
     }
 
-    if (typeof iaFalandoAgora !== "undefined" && iaFalandoAgora) return;
+    if (iaFalandoAgora) return;
 
-    const status = document.getElementById("statusControlVoz");
     const exibicao = (textoFinal || textoParcial).trim();
-    if (!exibicao) return;
-
-    if (status) {
+    if (status && exibicao) {
       status.innerText = `🎙️ "${exibicao}"`;
     }
 
-    const matchWake = exibicao.match(
+    if (!textoFinal.trim()) return;
+
+    const falado = textoFinal.trim();
+    const matchWake = falado.match(
       /\b(control|controle|contrôle|controu|controlar|controles)\b[,:\s]*(.*)/i
     );
 
@@ -7013,67 +7000,58 @@ function iniciarReconhecimentoVozControl() {
 
       const comandoDireto = (matchWake[2] || "").trim();
       if (comandoDireto.length >= 2) {
-        textoAcumuladoVozControl = comandoDireto;
-        clearTimeout(timerEnvioVozControl);
-        timerEnvioVozControl = setTimeout(() => {
-          dispararPerguntaPorVozControl(textoAcumuladoVozControl);
-        }, textoFinal.trim() ? 250 : 1200);
-      } else if (status) {
-        status.innerText = "Conversa ativa! Pode falar suas perguntas...";
+        aguardandoComandoPosWakeWord = false;
+        document.getElementById("inputPerguntaControl").value = comandoDireto;
+        enviarPerguntaControl();
+      } else {
+        aguardandoComandoPosWakeWord = true;
+        if (status) {
+          status.innerText = "Conversa ativa! Pode falar suas perguntas...";
+        }
       }
       return;
     }
 
-    if (conversaControlAtiva) {
-      textoAcumuladoVozControl = exibicao;
-      clearTimeout(timerEnvioVozControl);
-      timerEnvioVozControl = setTimeout(() => {
-        dispararPerguntaPorVozControl(textoAcumuladoVozControl);
-      }, textoFinal.trim() ? 250 : 1200);
+    if (conversaControlAtiva || aguardandoComandoPosWakeWord) {
+      if (falado.length < 2) return;
+      aguardandoComandoPosWakeWord = false;
+      document.getElementById("inputPerguntaControl").value = falado;
+      enviarPerguntaControl();
     }
   };
 
-          reconhecimentoControl.onerror = (e) => {
-    const status = document.getElementById("statusControlVoz");
+  reconhecimentoControl.onerror = (e) => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       escutaControlAtiva = false;
       atualizarVisualEscutaControl(false);
-      alert("Permissão de microfone bloqueada! Verifique se o site está em HTTPS.");
+      if (status) status.innerText = "Permissão de microfone bloqueada (use HTTPS).";
       return;
     }
-    if (e.error !== "no-speech") {
-      if (status) status.innerText = "Erro no microfone: " + e.error;
-      console.warn("Erro voz Control:", e.error);
+    if (e.error !== "no-speech" && status) {
+      status.innerText = "Erro no microfone: " + e.error;
     }
   };
 
-    reconhecimentoControl.onend = () => {
+  reconhecimentoControl.onend = () => {
     if (!escutaControlAtiva) return;
     setTimeout(() => {
-      if (!escutaControlAtiva) return;
-      if (typeof iaFalandoAgora !== "undefined" && iaFalandoAgora) {
-        if (reconhecimentoControl && reconhecimentoControl.onend) {
-          reconhecimentoControl.onend();
-        }
-        return;
-      }
+      if (!escutaControlAtiva || iaFalandoAgora) return;
       try {
         iniciarReconhecimentoVozControl();
       } catch (err) {
-        console.warn("Falha ao reiniciar voz:", err);
+        if (status) status.innerText = "Falha ao reiniciar mic: " + err.message;
       }
-    }, 800);
+    }, 1000);
   };
 
   try {
     reconhecimentoControl.start();
   } catch (err) {
-    const status = document.getElementById("statusControlVoz");
     if (status) status.innerText = "Falha ao iniciar mic: " + err.message;
-    console.warn("Falha start voz Control:", err);
-  }
   }
 }
+
+  }
       function montarContextoOperacionalLoja() {
         const hoje = new Date();
         const hojeIso = dataHojeIso();
