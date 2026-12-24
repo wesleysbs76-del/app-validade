@@ -3935,29 +3935,41 @@ function cancelarERecomecarColeta() {
         rec.interimResults = false;
         rec.maxAlternatives = 1;
 
-        btn.disabled = true;
-        status.innerText = "Ouvindo... fale a data de validade.";
+          btn.disabled = true;
+  status.innerText = "Ouvindo... fale a data de validade.";
 
-        rec.onresult = (event) => {
-            const texto = event.results[0][0].transcript;
-            const iso = interpretarDataFalada(texto);
-            if (iso) {
-                definirDataIso(iso);
-                tocarBip();
-                status.innerText = `Reconhecido: "${texto}" -> ${isoParaBr(iso)}`;
-            } else {
-                status.innerText = `Ouvi "${texto}", mas não entendi a data. Tente de novo ou digite.`;
-            }
-        };
+  rec.onstart = () => {
+    btn.style.backgroundColor = "#22c55e";
+    btn.style.boxShadow = "0 0 12px #22c55e";
+    btn.style.color = "#ffffff";
+  };
 
-        rec.onerror = (event) => {
-            status.innerText = `Erro na voz (${event.error}). Pode digitar ou usar o microfone do teclado.`;
-        };
+  rec.onresult = (event) => {
+    const texto = event.results[0][0].transcript;
+    const iso = interpretarDataFalada(texto);
+    if (iso) {
+      definirDataIso(iso);
+      tocarBip();
+      status.innerText = `Reconhecido: "${texto}" -> ${isoParaBr(iso)}`;
+    } else {
+      status.innerText = `Ouvi "${texto}", mas não entendi a data. Tente de novo ou digite.`;
+    }
+  };
 
-        rec.onend = () => {
-            btn.disabled = false;
-        };
+  rec.onerror = (event) => {
+    btn.style.backgroundColor = "";
+    btn.style.boxShadow = "";
+    btn.style.color = "";
+    status.innerText = `Erro na voz (${event.error}). Pode digitar ou usar o microfone do teclado.`;
+  };
 
+  rec.onend = () => {
+    btn.style.backgroundColor = "";
+    btn.style.boxShadow = "";
+    btn.style.color = "";
+    btn.disabled = false;
+  };
+       
         rec.start();
     }
 
