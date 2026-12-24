@@ -7026,18 +7026,22 @@ function falarRespostaControl(texto) {
     }
   };
 
-  reconhecimentoControl.onend = () => {
-    if (escutaControlAtiva && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
-      setTimeout(() => {
-        if (escutaControlAtiva) {
-          try {
-            iniciarReconhecimentoVozControl();
-          } catch (err) {
-            console.warn("Falha ao reiniciar voz:", err);
-          }
+    reconhecimentoControl.onend = () => {
+    if (!escutaControlAtiva) return;
+    setTimeout(() => {
+      if (!escutaControlAtiva) return;
+      if (typeof iaFalandoAgora !== "undefined" && iaFalandoAgora) {
+        if (reconhecimentoControl && reconhecimentoControl.onend) {
+          reconhecimentoControl.onend();
         }
-      }, 1500);
-    }
+        return;
+      }
+      try {
+        iniciarReconhecimentoVozControl();
+      } catch (err) {
+        console.warn("Falha ao reiniciar voz:", err);
+      }
+    }, 800);
   };
 
   try {
