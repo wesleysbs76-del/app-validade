@@ -6956,7 +6956,7 @@ function falarRespostaControl(texto) {
   }
 
       const iniciarFala = (forcarLocal = false) => {
-        const apiKeyVetor = window.GEMINI_API_KEY || "";
+            const apiKeyVetor = (typeof chaveGeminiAtual !== "undefined" ? chaveGeminiAtual : "") || "";
         if (!forcarLocal && apiKeyVetor) {
             const idExec = (window._idFalaControl = (window._idFalaControl || 0) + 1);
             gerarAudioGeminiVetor(limpo, apiKeyVetor)
