@@ -6823,6 +6823,118 @@ appConteudo.style.display = "none";
             null
         );
     }
+let audioCtxVetor = null;
+
+function tocarAudioCapaceteVetor(audioUrl, aoTerminar) {
+    if (!audioCtxVetor) {
+        audioCtxVetor = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtxVetor.state === "suspended") {
+        audioCtxVetor.resume();
+    }
+
+    const audio = new Audio(audioUrl);
+    window._falaAtualControl = audio;
+
+    const fonte = audioCtxVetor.createMediaElementSource(audio);
+
+    const filtroCapacete = audioCtxVetor.createBiquadFilter();
+    filtroCapacete.type = "bandpass";
+    filtroCapacete.frequency.value = 1450;
+    filtroCapacete.Q.value = 0.75;
+
+    const nitidez = audioCtxVetor.createBiquadFilter();
+    nitidez.type = "peaking";
+    nitidez.frequency.value = 2600;
+    nitidez.gain.value = 3.5;
+
+    fonte.connect(filtroCapacete);
+    filtroCapacete.connect(nitidez);
+    nitidez.connect(audioCtxVetor.destination);
+
+    const encerrar = () => {
+        URL.revokeObjectURL(audioUrl);
+        window._falaAtualControl = null;
+        if (typeof aoTerminar === "function") aoTerminar();
+    };
+
+    audio.onended = encerrar;
+    audio.onerror = encerrar;
+    audio.play().catch(encerrar);
+}
+
+function pcmParaWavBlob(base64Pcm, sampleRate = 24000) {
+    const binario = atob(base64Pcm);
+    const pcmBytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) {
+        pcmBytes[i] = binario.charCodeAt(i);
+    }
+
+    const buffer = new ArrayBuffer(44 + pcmBytes.length);
+    const view = new DataView(buffer);
+    const escrever = (offset, texto) => {
+        for (let i = 0; i < texto.length; i++) {
+            view.setUint8(offset + i, texto.charCodeAt(i));
+        }
+    };
+
+    escrever(0, "RIFF");
+    view.setUint32(4, 36 + pcmBytes.length, true);
+    escrever(8, "WAVE");
+    escrever(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    escrever(36, "data");
+    view.setUint32(40, pcmBytes.length, true);
+    new Uint8Array(buffer, 44).set(pcmBytes);
+
+    return new Blob([buffer], { type: "audio/wav" });
+}
+
+async function gerarAudioGeminiVetor(texto, apiKey) {
+    const promptVoz =
+        "Leia em português brasileiro com tom calmo, educado e preciso de assistente de capacete tecnológico: " +
+        texto;
+
+           const hostGemini = ["generativelanguage", "googleapis", "com"].join(".");
+    const caminhoGemini = [
+        "v1beta",
+        "models",
+        "gemini-2.5-flash-preview-tts:generateContent"
+    ].join("/");
+    const url = "https:" + "//" + hostGemini + "/" + caminhoGemini + "?key=" + encodeURIComponent(apiKey);
+
+    const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            contents: [{ parts: [{ text: promptVoz }] }],
+            generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                    voiceConfig: {
+                        prebuiltVoiceConfig: {
+                            voiceName: "Charon"
+                        }
+                    }
+                }
+            }
+        })
+    });
+
+    if (!resp.ok) throw new Error("TTS HTTP " + resp.status);
+    const dados = await resp.json();
+    const parteAudio = dados?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
+    if (!parteAudio?.inlineData?.data) throw new Error("Resposta sem áudio");
+
+    const blob = pcmParaWavBlob(parteAudio.inlineData.data, 24000);
+    return URL.createObjectURL(blob);
+}
 
 function falarRespostaControl(texto) {
   if (!vozFaladaControlAtiva || !("speechSynthesis" in window) || !texto) return;
@@ -6843,7 +6955,34 @@ function falarRespostaControl(texto) {
     try { reconhecimentoControl.abort(); } catch (_) {}
   }
 
-  const iniciarFala = () => {
+      const iniciarFala = (forcarLocal = false) => {
+        const apiKeyVetor = window.GEMINI_API_KEY || "";
+        if (!forcarLocal && apiKeyVetor) {
+            const idExec = (window._idFalaControl = (window._idFalaControl || 0) + 1);
+            gerarAudioGeminiVetor(limpo, apiKeyVetor)
+                .then((audioUrl) => {
+                    if (idExec !== window._idFalaControl) {
+                        URL.revokeObjectURL(audioUrl);
+                        return;
+                    }
+                    tocarAudioCapaceteVetor(audioUrl, () => {
+                        if (escutaControlAtiva && idExec === window._idFalaControl) {
+                            setTimeout(() => {
+                                if (escutaControlAtiva && idExec === window._idFalaControl) {
+                                    try { iniciarReconhecimentoVozControl(); } catch (_) {}
+                                }
+                            }, 400);
+                        }
+                    });
+                })
+                .catch(() => {
+                    if (idExec === window._idFalaControl) {
+                        iniciarFala(true);
+                    }
+                });
+            return;
+        }
+
     window.speechSynthesis.cancel();
     window.speechSynthesis.resume();
         const vozEscolhida = escolherMelhorVozPtBr();
