@@ -6970,7 +6970,7 @@ function falarRespostaControl(texto) {
     if (status && escutaControlAtiva) {
       status.innerText = aguardandoComandoPosWakeWord
         ? "🗣️ Pode falar sua pergunta..."
-        : "🎙️ Ouvindo... Diga 'Control' + pergunta";
+        : "🎙️ Ouvindo... Diga 'Vetor' + pergunta";
     }
   };
 
@@ -7003,7 +7003,7 @@ function falarRespostaControl(texto) {
     if (!textoFinal.trim()) return;
 
     const falado = textoFinal.trim();
-    const matchWake = falado.match(/\b(control|controle|contrôle|controu|controlar|controles)\b[,:\s]*(.*)/i);
+        const matchWake = falado.match(/\b(vetor|vector|veto|vitor)\b[,:\s]*(.*)/i);
 
     if (matchWake) {
       const comandoDireto = (matchWake[2] || "").trim();
