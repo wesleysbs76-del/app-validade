@@ -6846,48 +6846,68 @@ function falarRespostaControl(texto) {
   const iniciarFala = () => {
     window.speechSynthesis.cancel();
     window.speechSynthesis.resume();
+        const vozEscolhida = escolherMelhorVozPtBr();
+        const frases = limpo.match(/[^.!?]+[.!?]*/g) || [limpo];
+        const partes = [];
+        let bloco = "";
 
-    const vozEscolhida = escolherMelhorVozPtBr();
-    const partes = limpo.match(/[^.!?;]{1,160}(?:[.!?;]+|$)/g) || [limpo];
-    let indice = 0;
-
-    function falarProximaParte() {
-      if (indice >= partes.length) {
-        if (escutaControlAtiva) {
-          setTimeout(() => {
-            if (escutaControlAtiva) {
-              try { iniciarReconhecimentoVozControl(); } catch (_) {}
+        for (const frase of frases) {
+            const limpa = frase.trim();
+            if (!limpa) continue;
+            if ((bloco + " " + limpa).trim().length <= 180) {
+                bloco = (bloco + " " + limpa).trim();
+            } else {
+                if (bloco) partes.push(bloco);
+                bloco = limpa;
             }
-          }, 400);
         }
-        return;
-      }
+        if (bloco) partes.push(bloco);
 
-      const trecho = partes[indice++].trim();
-      if (!trecho) {
-        falarProximaParte();
-        return;
-      }
+        const idExecucao = (window._idFalaControl = (window._idFalaControl || 0) + 1);
+        let indice = 0;
 
-      const fala = new SpeechSynthesisUtterance(trecho);
-      if (vozEscolhida) {
-        fala.voice = vozEscolhida;
-        fala.lang = vozEscolhida.lang || "pt-BR";
-      } else {
-        fala.lang = "pt-BR";
-      }
+        function falarProximaParte() {
+            if (idExecucao !== window._idFalaControl) return;
 
-      fala.rate = 1.1;
-      fala.pitch = 1.0;
-      fala.onend = falarProximaParte;
-      fala.onerror = falarProximaParte;
-      window.speechSynthesis.speak(fala);
-    }
+            if (indice >= partes.length) {
+                window._falaAtualControl = null;
+                if (escutaControlAtiva) {
+                    setTimeout(() => {
+                        if (escutaControlAtiva && idExecucao === window._idFalaControl) {
+                            try { iniciarReconhecimentoVozControl(); } catch (_) {}
+                        }
+                    }, 400);
+                }
+                return;
+            }
 
-    falarProximaParte();
-  };
+            const trecho = partes[indice++].trim();
+            if (!trecho) {
+                falarProximaParte();
+                return;
+            }
 
-  setTimeout(iniciarFala, precisouPararMic ? 220 : 20);
+            const fala = new SpeechSynthesisUtterance(trecho);
+            window._falaAtualControl = fala;
+            if (vozEscolhida) {
+                fala.voice = vozEscolhida;
+                fala.lang = vozEscolhida.lang || "pt-BR";
+            } else {
+                fala.lang = "pt-BR";
+            }
+
+            fala.rate = 1.1;
+            fala.pitch = 1.0;
+            fala.onend = () => setTimeout(falarProximaParte, 60);
+            fala.onerror = () => setTimeout(falarProximaParte, 60);
+            window.speechSynthesis.speak(fala);
+        }
+
+        setTimeout(falarProximaParte, 120);
+    };
+
+    setTimeout(iniciarFala, precisouPararMic ? 220 : 20);
+   
 }
 
     window.alternarEscutaContinuaControl = function () {
