@@ -6993,7 +6993,7 @@ function falarRespostaControl(texto) {
       }
 
       if (comandoDireto.length >= 3) {
-        aguardandoComandoPosWakeWord = false;
+        aguardandoComandoPosWakeWord = true;
         document.getElementById("inputPerguntaControl").value = comandoDireto;
         enviarPerguntaControl();
       } else {
@@ -7006,7 +7006,7 @@ function falarRespostaControl(texto) {
     }
 
     if (aguardandoComandoPosWakeWord) {
-      aguardandoComandoPosWakeWord = false;
+      aguardandoComandoPosWakeWord = true;
       document.getElementById("inputPerguntaControl").value = falado;
       enviarPerguntaControl();
     }
