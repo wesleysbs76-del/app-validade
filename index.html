@@ -6825,12 +6825,12 @@ appConteudo.style.display = "none";
     }
 let audioCtxVetor = null;
 
-function tocarAudioCapaceteVetor(audioUrl, aoTerminar) {
+async function tocarAudioCapaceteVetor(audioUrl, aoTerminar) {
     if (!audioCtxVetor) {
         audioCtxVetor = new (window.AudioContext || window.webkitAudioContext)();
     }
     if (audioCtxVetor.state === "suspended") {
-        audioCtxVetor.resume();
+        await audioCtxVetor.resume();
     }
 
     const audio = new Audio(audioUrl);
@@ -6852,15 +6852,20 @@ function tocarAudioCapaceteVetor(audioUrl, aoTerminar) {
     filtroCapacete.connect(nitidez);
     nitidez.connect(audioCtxVetor.destination);
 
+    let finalizado = false;
     const encerrar = () => {
+        if (finalizado) return;
+        finalizado = true;
         URL.revokeObjectURL(audioUrl);
-        window._falaAtualControl = null;
+        if (window._falaAtualControl === audio) {
+            window._falaAtualControl = null;
+        }
         if (typeof aoTerminar === "function") aoTerminar();
     };
 
     audio.onended = encerrar;
     audio.onerror = encerrar;
-    audio.play().catch(encerrar);
+    await audio.play();
 }
 
 function pcmParaWavBlob(base64Pcm, sampleRate = 24000) {
@@ -6960,12 +6965,12 @@ function falarRespostaControl(texto) {
         if (!forcarLocal && apiKeyVetor) {
             const idExec = (window._idFalaControl = (window._idFalaControl || 0) + 1);
             gerarAudioGeminiVetor(limpo, apiKeyVetor)
-                .then((audioUrl) => {
+                                .then((audioUrl) => {
                     if (idExec !== window._idFalaControl) {
                         URL.revokeObjectURL(audioUrl);
                         return;
                     }
-                    tocarAudioCapaceteVetor(audioUrl, () => {
+                    return tocarAudioCapaceteVetor(audioUrl, () => {
                         if (escutaControlAtiva && idExec === window._idFalaControl) {
                             setTimeout(() => {
                                 if (escutaControlAtiva && idExec === window._idFalaControl) {
@@ -6975,11 +6980,13 @@ function falarRespostaControl(texto) {
                         }
                     });
                 })
-                .catch(() => {
+                .catch((err) => {
+                    console.warn("TTS Gemini falhou na rodada, usando voz local:", err);
                     if (idExec === window._idFalaControl) {
                         iniciarFala(true);
                     }
                 });
+
             return;
         }
 
