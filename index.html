@@ -6811,18 +6811,28 @@ appConteudo.style.display = "none";
     };
 
     function escolherMelhorVozPtBr() {
-        const vozes = window.speechSynthesis.getVoices() || [];
-        if (vozPreferidaControlURI) {
-            const escolhida = vozes.find((v) => v.voiceURI === vozPreferidaControlURI);
-            if (escolhida) return escolhida;
-        }
-        const vozesPt = vozes.filter((v) => /pt[-_]?BR/i.test(v.lang));
-        return (
-            vozesPt.find((v) => /natural|neural|google|francisca|antonio|luciana/i.test(v.name)) ||
-            vozesPt[0] ||
-            null
-        );
-    }
+  const vozes = window.speechSynthesis.getVoices() || [];
+  const uriSalva =
+    vozPreferidaControlURI ||
+    localStorage.getItem("vozPreferidaControlURI") ||
+    "";
+
+  if (uriSalva) {
+    vozPreferidaControlURI = uriSalva;
+    const escolhida = vozes.find((v) => v.voiceURI === uriSalva);
+    if (escolhida) return escolhida;
+  }
+
+  const vozesPt = vozes.filter((v) => /pt[-_]?BR/i.test(v.lang));
+  return (
+    vozesPt.find((v) =>
+      /natural|neural|google|francisca|antonio|luciana/i.test(v.name)
+    ) ||
+    vozesPt[0] ||
+    null
+  );
+}
+
 let audioCtxVetor = null;
 
 async function tocarAudioCapaceteVetor(audioUrl, aoTerminar) {
@@ -6832,6 +6842,13 @@ async function tocarAudioCapaceteVetor(audioUrl, aoTerminar) {
     if (audioCtxVetor.state === "suspended") {
         await audioCtxVetor.resume();
     }
+window.speechSynthesis.cancel();
+if (window._falaAtualControl) {
+  try {
+    window._falaAtualControl.pause();
+    window._falaAtualControl.currentTime = 0;
+  } catch (_) {}
+}
 
     const audio = new Audio(audioUrl);
     window._falaAtualControl = audio;
@@ -6941,119 +6958,132 @@ async function gerarAudioGeminiVetor(texto, apiKey) {
     return URL.createObjectURL(blob);
 }
 
+function dividirEmFrasesControl(texto, maxChars = 150) {
+  const partes = String(texto || "").match(/[^.!?]+[.!?]*/g) || [String(texto || "")];
+  const blocos = [];
+  let atual = "";
+
+  for (const p of partes) {
+    const trecho = p.trim();
+    if (!trecho) continue;
+    if ((atual + " " + trecho).trim().length <= maxChars) {
+      atual = (atual + " " + trecho).trim();
+    } else {
+      if (atual) blocos.push(atual);
+      atual = trecho;
+    }
+  }
+  if (atual) blocos.push(atual);
+  return blocos;
+}
+
+function falarLocalFixoControl(texto) {
+  return new Promise((resolve) => {
+    window.speechSynthesis.cancel();
+    setTimeout(() => {
+      const utter = new SpeechSynthesisUtterance(texto);
+      const voz = escolherMelhorVozPtBr();
+      if (voz) {
+        utter.voice = voz;
+        utter.lang = voz.lang;
+      } else {
+        utter.lang = "pt-BR";
+      }
+      utter.onend = resolve;
+      utter.onerror = resolve;
+      window.speechSynthesis.speak(utter);
+    }, 100);
+  });
+}
+
 function falarRespostaControl(texto) {
   if (!vozFaladaControlAtiva || !("speechSynthesis" in window) || !texto) return;
 
   const limpo = String(texto)
     .replace(/[*#_`]/g, "")
-    .replace(/\b(Bom dia|Boa tarde|Boa noite|Oi|Olá),\s+/gi, "$1 ")
+    .replace(/\b(Bom dia|Boa tarde|Boa noite|Oi|Olá),\s*/gi, "$1 ")
     .replace(/[\r\n]+/g, ". ")
     .replace(/\s+/g, " ")
     .trim();
 
   if (!limpo) return;
 
-  // Solta o microfone primeiro e aguarda o Android trocar de gravação para alto-falante
+  const idExec = (window.idFalaControl = (window.idFalaControl || 0) + 1);
+  window._falandoControl = true;
+  window.speechSynthesis.cancel();
+
+  if (window._falaAtualControl) {
+    try {
+      window._falaAtualControl.pause();
+      window._falaAtualControl.currentTime = 0;
+    } catch (_) {}
+  }
+
   let precisouPararMic = false;
   if (reconhecimentoControl && escutaControlAtiva) {
     precisouPararMic = true;
-    try { reconhecimentoControl.abort(); } catch (_) {}
+    try {
+      reconhecimentoControl.stop();
+    } catch (_) {}
   }
 
-      const iniciarFala = (forcarLocal = false) => {
-            const apiKeyVetor = (typeof chaveGeminiAtual !== "undefined" ? chaveGeminiAtual : "") || "";
-        if (!forcarLocal && apiKeyVetor) {
-            const idExec = (window._idFalaControl = (window._idFalaControl || 0) + 1);
-            gerarAudioGeminiVetor(limpo, apiKeyVetor)
-                                .then((audioUrl) => {
-                    if (idExec !== window._idFalaControl) {
-                        URL.revokeObjectURL(audioUrl);
-                        return;
-                    }
-                    return tocarAudioCapaceteVetor(audioUrl, () => {
-                        if (escutaControlAtiva && idExec === window._idFalaControl) {
-                            setTimeout(() => {
-                                if (escutaControlAtiva && idExec === window._idFalaControl) {
-                                    try { iniciarReconhecimentoVozControl(); } catch (_) {}
-                                }
-                            }, 400);
-                        }
-                    });
-                })
-                .catch((err) => {
-                    console.warn("TTS Gemini falhou na rodada, usando voz local:", err);
-                    if (idExec === window._idFalaControl) {
-                        iniciarFala(true);
-                    }
-                });
+  const retomarMic = () => {
+    window._falandoControl = false;
+    if (precisouPararMic && escutaControlAtiva && idExec === window.idFalaControl) {
+      setTimeout(() => {
+        if (escutaControlAtiva && !window._falandoControl && idExec === window.idFalaControl) {
+          try {
+            iniciarReconhecimentoVozControl();
+          } catch (_) {}
+        }
+      }, 350);
+    }
+  };
 
+  const iniciarFala = async (forcarLocal = false) => {
+    const apiKeyVetor =
+      typeof chaveGeminiAtual !== "undefined" ? chaveGeminiAtual : "";
+    const frases = dividirEmFrasesControl(limpo, 150);
+
+    if (!forcarLocal && apiKeyVetor) {
+      let promessaAtual = gerarAudioGeminiVetor(frases[0], apiKeyVetor);
+
+      for (let i = 0; i < frases.length; i++) {
+        if (idExec !== window.idFalaControl) return;
+
+        const promessaProxima =
+          i + 1 < frases.length
+            ? gerarAudioGeminiVetor(frases[i + 1], apiKeyVetor)
+            : null;
+
+        try {
+          const audioUrl = await promessaAtual;
+          if (idExec !== window.idFalaControl) {
+            if (audioUrl) URL.revokeObjectURL(audioUrl);
             return;
+          }
+          await new Promise((resolve) => {
+            tocarAudioCapaceteVetor(audioUrl, resolve);
+          });
+        } catch (_) {
+          if (idExec !== window.idFalaControl) return;
+          await falarLocalFixoControl(frases[i]);
         }
 
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.resume();
-        const vozEscolhida = escolherMelhorVozPtBr();
-        const frases = limpo.match(/[^.!?]+[.!?]*/g) || [limpo];
-        const partes = [];
-        let bloco = "";
+        promessaAtual = promessaProxima;
+      }
 
-        for (const frase of frases) {
-            const limpa = frase.trim();
-            if (!limpa) continue;
-            if ((bloco + " " + limpa).trim().length <= 180) {
-                bloco = (bloco + " " + limpa).trim();
-            } else {
-                if (bloco) partes.push(bloco);
-                bloco = limpa;
-            }
-        }
-        if (bloco) partes.push(bloco);
+      retomarMic();
+      return;
+    }
 
-        const idExecucao = (window._idFalaControl = (window._idFalaControl || 0) + 1);
-        let indice = 0;
+    await falarLocalFixoControl(limpo);
+    retomarMic();
+  };
 
-        function falarProximaParte() {
-            if (idExecucao !== window._idFalaControl) return;
-
-            if (indice >= partes.length) {
-                window._falaAtualControl = null;
-                if (escutaControlAtiva) {
-                    setTimeout(() => {
-                        if (escutaControlAtiva && idExecucao === window._idFalaControl) {
-                            try { iniciarReconhecimentoVozControl(); } catch (_) {}
-                        }
-                    }, 400);
-                }
-                return;
-            }
-
-            const trecho = partes[indice++].trim();
-            if (!trecho) {
-                falarProximaParte();
-                return;
-            }
-
-            const fala = new SpeechSynthesisUtterance(trecho);
-            window._falaAtualControl = fala;
-            if (vozEscolhida) {
-                fala.voice = vozEscolhida;
-                fala.lang = vozEscolhida.lang || "pt-BR";
-            } else {
-                fala.lang = "pt-BR";
-            }
-
-            fala.rate = 1.1;
-            fala.pitch = 1.0;
-            fala.onend = () => setTimeout(falarProximaParte, 60);
-            fala.onerror = () => setTimeout(falarProximaParte, 60);
-            window.speechSynthesis.speak(fala);
-        }
-
-        setTimeout(falarProximaParte, 120);
-    };
-
-    setTimeout(iniciarFala, precisouPararMic ? 220 : 20);
-   
+  setTimeout(() => {
+    if (idExec === window.idFalaControl) iniciarFala(false);
+  }, precisouPararMic ? 180 : 0);
 }
 
     window.alternarEscutaContinuaControl = function () {
@@ -7186,7 +7216,7 @@ function falarRespostaControl(texto) {
       alert("Permissão de microfone bloqueada! Verifique se o site está em HTTPS.");
       return;
     }
-    if (e.error !== "no-speech") {
+    if (e.error !== "no-speech" && e.error !== "aborted" && !window._falandoControl) {
       if (status) status.innerText = "Erro no microfone: " + e.error;
       console.warn("Erro voz Control:", e.error);
     }
