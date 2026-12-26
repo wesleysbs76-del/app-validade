@@ -7366,12 +7366,9 @@ ${contextoLoja}${contextoExterno}`;
       const host = "generativelanguage" + ".googleapis.com";
       const urlGemini = `https://${host}/v1beta/models/${modelo}:generateContent?key=${chaveGeminiAtual}`;
 
-
-
-
-      for (let tentativa = 1; tentativa <= 3; tentativa++) {
+      for (let tentativa = 1; tentativa <= 1; tentativa++) {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 25000);
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
         try {
           if (tentativa > 1) {
