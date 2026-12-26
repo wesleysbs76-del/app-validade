@@ -7043,31 +7043,52 @@ function falarRespostaControl(texto) {
   const iniciarFala = async (forcarLocal = false) => {
     const apiKeyVetor =
       typeof chaveGeminiAtual !== "undefined" ? chaveGeminiAtual : "";
-    const frases = dividirEmFrasesControl(limpo, 150);
+    const frases = dividirEmFrasesControl(limpo, 260);
 
-    if (!forcarLocal && apiKeyVetor) {
-      let promessaAtual = gerarAudioGeminiVetor(frases[0], apiKeyVetor);
+        if (!forcarLocal && apiKeyVetor) {
+      const buscarFraseGemini = async (trecho) => {
+        try {
+          return await gerarAudioGeminiVetor(trecho, apiKeyVetor);
+        } catch (_) {
+          await new Promise((r) => setTimeout(r, 450));
+          return await gerarAudioGeminiVetor(trecho, apiKeyVetor);
+        }
+      };
 
+      let primeiraUrl = null;
+      try {
+        primeiraUrl = await buscarFraseGemini(frases[0]);
+      } catch (_) {
+        primeiraUrl = null;
+      }
+
+      if (!primeiraUrl) {
+        if (idExec === window.idFalaControl) {
+          await falarLocalFixoControl(limpo);
+          retomarMic();
+        }
+        return;
+      }
+
+      let promessaAtual = Promise.resolve(primeiraUrl);
       for (let i = 0; i < frases.length; i++) {
         if (idExec !== window.idFalaControl) return;
 
         const promessaProxima =
           i + 1 < frases.length
-            ? gerarAudioGeminiVetor(frases[i + 1], apiKeyVetor)
+            ? buscarFraseGemini(frases[i + 1]).catch(() => null)
             : null;
 
-        try {
-          const audioUrl = await promessaAtual;
-          if (idExec !== window.idFalaControl) {
-            if (audioUrl) URL.revokeObjectURL(audioUrl);
-            return;
-          }
+        const audioUrl = await promessaAtual;
+        if (idExec !== window.idFalaControl) {
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          return;
+        }
+
+        if (audioUrl) {
           await new Promise((resolve) => {
             tocarAudioCapaceteVetor(audioUrl, resolve);
           });
-        } catch (_) {
-          if (idExec !== window.idFalaControl) return;
-          await falarLocalFixoControl(frases[i]);
         }
 
         promessaAtual = promessaProxima;
@@ -7078,6 +7099,7 @@ function falarRespostaControl(texto) {
     }
 
     await falarLocalFixoControl(limpo);
+
     retomarMic();
   };
 
