@@ -826,11 +826,13 @@
     visibility: visible !important;
     opacity: 1 !important;
   }
-  body.somente-validade-play #moduloChecklist:not(.hidden),
-  body.somente-validade-play #moduloChecklist [id^="ckTela"]:not(.hidden) {
-    visibility: visible !important;
-    opacity: 1 !important;
-  }
+ body.somente-validade-play #moduloChecklist:not(.hidden),
+body.somente-validade-play #moduloChecklist [id^="ckTela"]:not(.hidden) {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
   body.somente-validade-play #moduloChecklist .hidden {
     display: none !important;
   }
