@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SuperControl</title>
+    <title>Controle de Validade</title>
     <link rel="manifest" href="./manifest.json">
-    <meta name="application-name" content="SuperControl">
-    <meta name="apple-mobile-web-app-title" content="SuperControl">
+    <meta name="application-name" content="Controle de Validade">
+    <meta name="apple-mobile-web-app-title" content="Controle de Validade">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0F2A4A">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%230F2A4A'/%3E%3Ccircle cx='96' cy='76' r='34' fill='none' stroke='%23D97706' stroke-width='10'/%3E%3Cpath d='M82 76l10 10 20-22' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ctext x='96' y='152' text-anchor='middle' fill='%23FFFFFF' font-family='Arial,sans-serif' font-weight='bold' font-size='21'%3ESuperControl%3C/text%3E%3C/svg%3E">
@@ -793,7 +793,15 @@
   white-space: nowrap;
 }
 
-    </style>
+  body.somente-validade-play .bg-perdas,
+  body.somente-validade-play .bg-ceasa,
+  body.somente-validade-play .bg-metas,
+  body.somente-validade-play .bg-controladoria,
+  body.somente-validade-play #btnControlFlutuante,
+  body.somente-validade-play #btnEscutaContinua {
+    display: none !important;
+  }
+</style>
          <script>
     [
       "unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js",
@@ -806,12 +814,33 @@
     });
   </script>
 
-</head>
-<body>
+<style id="modo-play-somente-validade">
+  body.somente-validade-play #btnControlFlutuante,
+  body.somente-validade-play #btnEscutaContinua {
+    display: none !important;
+  }
+</style>
+<style id="liberar-checklist-play">
+  body.somente-validade-play .bg-checklist {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.somente-validade-play #moduloChecklist:not(.hidden),
+  body.somente-validade-play #moduloChecklist [id^="ckTela"]:not(.hidden) {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.somente-validade-play #moduloChecklist .hidden {
+    display: none !important;
+  }
+</style>
 
+</head>
+<body class="somente-validade-play">
 
 <div class="container">
-    <h2 class="no-print preview-ocultar" style="color:#0F2A4A;">Meu controle Web</h2>
+    <h2 class="no-print preview-ocultar" style="color:#0F2A4A;">Controle de Validade</h2>
 
     <div id="boxLogin" class="auth-card no-print">
         <div class="auth-topo">
@@ -1610,7 +1639,7 @@
 
 <script>
     const CHAVE_CATALOGO = "validade_catalogo_v1";
-    const CHAVE_REGISTROS = "validade_registros_v1";
+    const CHAVE_REGISTROS = "validade_registros_play_v1";
     const CHAVE_NOTIF = "validade_notif_cfg_v1";
     const PRAZOS_NOTIF_VALIDOS = [1, 10, 20, 30];
 
@@ -2993,7 +3022,8 @@ function renderizarRelatorio() {
   const { hoje, inicio, fim, nomeDepto } = metadadosRelatorio();
   const itens = obterItensRelatorioFiltrados();
   const tbody = document.getElementById("corpoRelatorio");
-  tbody.innerHTML = "";
+if (!tbody) return;
+tbody.innerHTML = "";
 
   if (!itens.length) {
     const tr = document.createElement("tr");
@@ -3284,6 +3314,7 @@ th { background: #f1f5f9; }
 <thead><tr><th>OK</th><th>Validade</th><th>Produto</th><th>Código</th><th>Depto</th></tr></thead>
 <tbody>${linhasHtml}</tbody>
 </table>
+
 </body>
 </html>`;
 
@@ -4651,6 +4682,7 @@ window.renderizarRelatorioChecklist = function(filtro) {
   const setoresKeys = Object.keys(resumo);
   tbodyResumo.innerHTML = setoresKeys.length
     ? setoresKeys.map(s => `
+    
         <tr>
           <td><strong>${s}</strong></td>
           <td style="color:#ea580c;font-weight:bold;">${resumo[s].aberto}</td>
@@ -4942,7 +4974,15 @@ window.compartilharValidadeWhatsApp = async function () {
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    let perfilAtual = null;
+    let perfilAtual = window.perfilAtual || {
+  nome: "Modo Local",
+  papel: "admin",
+  lojaId: "local_play",
+  modoLocal: true,
+  modulos: ["validade", "checklist"]
+};
+window.perfilAtual = perfilAtual;
+
     let cancelarEscuta = null;
     let criandoPerfil = false;
 
@@ -4953,114 +4993,8 @@ window.compartilharValidadeWhatsApp = async function () {
     };
 
     const MODULOS_SC = [
-        { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
-        { id: "checklist", titulo: "CHECKLIST<br>DE<br>TAREFAS", sub: "A realizar, feitas e fotos", cor: "bg-checklist", icone: "📋" },
-        { id: "perdas", titulo: "CONTROLE<br>DE<br>PERDAS", sub: "Quebras e avarias", cor: "bg-perdas", icone: "📦" },
-        { id: "ceasa", titulo: "CONFERÊNCIA<br>CEASA", sub: "Peso ideal vs. entrada", cor: "bg-ceasa", icone: "⚖️" },
-        { id: "metas", titulo: "METAS", sub: "Indicadores da loja", cor: "bg-metas", icone: "🎯" },
-        { id: "controladoria", titulo: "CONTROLADORIA", sub: "Auditoria e relatórios", cor: "bg-controladoria", icone: "📊" }
-    ];
-
-    window.atualizarValidadeNuvem = async function (docId, dados) {
-        if (!perfilAtual) return;
-        const { updateDoc } = await import(base + "firebase-firestore.js");
-        try {
-            await updateDoc(doc(db, "lojas", perfilAtual.lojaId, "validades", docId), dados);
-        } catch (_) {
-            // Se o item ainda estava na coleção antiga (loja_principal), atualiza lá
-            await updateDoc(doc(db, "lojas", "loja_principal", "validades", docId), dados);
-        }
-    };
-window.excluirValidadeNuvem = async function (docId) {
-        if (!perfilAtual) return;
-        const { deleteDoc } = await import(base + "firebase-firestore.js");
-        try {
-            await deleteDoc(doc(db, "lojas", perfilAtual.lojaId, "validades", docId));
-        } catch (_) {
-            await deleteDoc(doc(db, "lojas", "loja_principal", "validades", docId));
-        }
-    };
-    window.usuarioEhAdmin = function () {
-        return perfilAtual?.papel === "admin";
-    };
-
-    window.obterMeuUid = function () {
-        return auth?.currentUser?.uid || "";
-    };
-    window.voltarMenuPrincipal = function () {
-        document.getElementById("appConteudo").classList.add("hidden");
-        document.getElementById("telaModuloExtra").classList.add("hidden");
-        document.getElementById("moduloChecklist").style.display = "none";
-        document.getElementById("telaMenuPrincipal").classList.remove("hidden");
-    };
-
-    window.abrirModuloSC = function (modId) {
-        document.getElementById("telaMenuPrincipal").classList.add("hidden");
-        if (modId === "validade") {
-            document.getElementById("appConteudo").classList.remove("hidden");
-                  document.getElementById("appConteudo").style.display = "";
-            return;
-        }
-         if (modId === "checklist") {
-    const modCheck = document.getElementById("moduloChecklist");
-    const barraSC = document.getElementById("barraUsuario");
-    if (modCheck) {
-      if (barraSC && barraSC.parentElement && modCheck.parentElement !== barraSC.parentElement) {
-        barraSC.insertAdjacentElement("afterend", modCheck);
-      }
-      modCheck.classList.remove("hidden");
-      modCheck.style.display = "block";
-    }
-    window.abrirMenuChecklist();
-    return;
-  }
-
-        const mod = MODULOS_SC.find(m => m.id === modId);
-        document.getElementById("tituloModuloExtra").innerText = mod ? mod.titulo.replace(/<br>/g, " ") : "Módulo";
-        document.getElementById("descModuloExtra").innerText = `Módulo ativo na ${LOJAS_EMPRESA[perfilAtual.lojaId] || perfilAtual.lojaId}. Pronto para programar as telas internas.`;
-        document.getElementById("telaModuloExtra").classList.remove("hidden");
-    };
-    // === CONTROLE DE NAVEGAÇÃO DO MÓDULO CHECKLIST ===
-window.mostrarEtapaChecklist = function (idTela) {
-    document.querySelectorAll('.ck-etapa').forEach(el => el.style.display = 'none');
-    const tela = document.getElementById(idTela);
-    if (tela) tela.style.display = 'block';
-};
-
-window.abrirMenuChecklist = function () {
-    document.getElementById('telaMenuPrincipal').classList.add('hidden');
-    document.getElementById('telaModuloExtra').classList.add('hidden');
-    document.getElementById('appConteudo').classList.add('hidden');
-    document.getElementById('moduloChecklist').style.display = 'block';
-    window.mostrarEtapaChecklist('ckTela0');
-};
-
-window.fecharModuloChecklist = function () {
-    window.voltarMenuPrincipal();
-};
-
-window.voltarParaTela0 = function () {
-    window.mostrarEtapaChecklist('ckTela0');
-};
-
-window.abrirOpcoesVistoria = function () {
-    window.mostrarEtapaChecklist('ckTela0B');
-    const vistoriaPausada = localStorage.getItem('supercontrol_vistoria_pausada');
-    const btnContinuar = document.getElementById('btnContinuarVistoria');
-    if (btnContinuar) {
-        btnContinuar.style.display = vistoriaPausada ? 'flex' : 'none';
-    }
-};
-
-window.iniciarNovaVistoria = function () {
-    window.mostrarEtapaChecklist('ckTela1');
-};
-// === DADOS E LÓGICA DA PARTE 2: SETORES, LOOP E PAUSA ===
-const CK_SETORES = [
-    "Açougue", "Frios", "Padaria", "Hortifruti",
-    "Cozinha", "Depósito", "Estacionamento", "Refeitório",
-    "Frente de Caixa", "Salão de Vendas", "Almoxarifado", "Sobreloja",
-    "Casa de Máquinas", "Trocas", "Câmara e Contêiner", "Elevadores"
+  { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+  { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
 ];
 
 const CK_ATALHOS = [
@@ -5073,8 +5007,8 @@ const CK_ATALHOS = [
     "Teto", "EPI", "Vencido ou mofado","Outros",
 ];
 
-const CHAVE_VISTORIA_ABERTA = "supercontrol_vistoria_pausada";
-const CHAVE_HISTORICO_VISTORIAS = "supercontrol_vistorias_concluidas";
+const CHAVE_VISTORIA_ABERTA = "supercontrol_vistoria_pausada_play";
+const CHAVE_HISTORICO_VISTORIAS = "supercontrol_vistorias_concluidas_play";
 
 let vistoriaAtual = null;
 let atalhosSelecionados = [];
@@ -5689,7 +5623,7 @@ function iniciarEscutaAnotacoesNuvem() {
   if (escutaAnotacoesAtiva || typeof db === "undefined" || typeof perfilAtual === "undefined" || !perfilAtual) return;
   escutaAnotacoesAtiva = true;
   const lojaId = perfilAtual.lojaId || "loja_principal";
-  const refDoc = doc(db, "lojas", lojaId, "checklist_dados", "anotacoes");
+  const refDoc = doc(db, "play_lojas", lojaId, "checklist_dados", "anotacoes");
 
   onSnapshot(refDoc, (snap) => {
     if (snap.exists() && Array.isArray(snap.data().lista)) {
@@ -5716,7 +5650,7 @@ async function salvarRelatoriosAnotacoes(lista) {
   if (typeof db !== "undefined" && typeof perfilAtual !== "undefined" && perfilAtual) {
     try {
       const lojaId = perfilAtual.lojaId || "loja_principal";
-      const refDoc = doc(db, "lojas", lojaId, "checklist_dados", "anotacoes");
+      const refDoc = doc(db, "play_lojas", lojaId, "checklist_dados", "anotacoes");
       await setDoc(refDoc, { lista: lista, atualizadoEm: Date.now() }, { merge: true });
     } catch (e) {
       console.error("Erro ao salvar anotações na nuvem:", e);
@@ -5954,6 +5888,7 @@ function renderizarListaRelatoriosAnotacoes() {
     `).join("");
 
     return `
+ 
       <div style="background:#ffffff; border:1.5px solid #cbd5e1; border-left:5px solid #0f2942; border-radius:10px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px solid #f1f5f9;">
           <div>
@@ -5973,7 +5908,8 @@ function renderizarListaRelatoriosAnotacoes() {
           <button type="button" onclick="excluirRelatorioAnotacao('${rel.id}')" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:8px 12px; border-radius:8px; font-weight:700; font-size:0.84rem; cursor:pointer;">🗑️</button>
         </div>
       </div>
-    `;
+    `
+
   }).join("");
 }
 
@@ -6263,15 +6199,15 @@ window.apagarPendenciaAdmin = function (vistoriaId, itemId) {
     function conectarEscutaValidades() {
         if (cancelarEscuta) cancelarEscuta();
 
-        const q = query(collection(db, "lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
+        const q = query(collection(db, "play_lojas", perfilAtual.lojaId, "validades"), orderBy("data", "asc"));
         cancelarEscuta = onSnapshot(q, async (lista) => {
             let itensNuvem = lista.docs.map((d) => ({ id: d.id, ...d.data() }));
 
             // Busca também os registros antigos salvos em loja_principal quando estiver na loja_01
-            if (perfilAtual.lojaId === "loja_01") {
+            if (false) {
                 try {
                     const { getDocs } = await import(base + "firebase-firestore.js");
-                    const snapAntigo = await getDocs(query(collection(db, "lojas", "loja_principal", "validades"), orderBy("data", "asc")));
+                    const snapAntigo = await getDocs(query(collection(db, "play_lojas", "loja_principal", "validades"), orderBy("data", "asc")));
                     if (!snapAntigo.empty) {
                         const antigos = snapAntigo.docs.map((d) => ({ id: d.id, ...d.data() }));
                         const idsAtuais = new Set(itensNuvem.map(i => i.id));
@@ -6315,14 +6251,14 @@ async function sincronizarVistoriasParaNuvem(jsonStr) {
 
     for (const vis of listaAtual) {
       if (vis && vis.id) {
-        await setDoc(doc(db, "lojas", perfilAtual.lojaId, "vistorias", String(vis.id)), vis);
+        await setDoc(doc(db, "play_lojas", perfilAtual.lojaId, "vistorias", String(vis.id)), vis);
       }
     }
 
     const { deleteDoc } = await import(base + "firebase-firestore.js");
     for (const idAntigo of idsVistoriasNuvem) {
       if (!idsAtuais.has(idAntigo)) {
-        await deleteDoc(doc(db, "lojas", perfilAtual.lojaId, "vistorias", idAntigo));
+        await deleteDoc(doc(db, "play_lojas", perfilAtual.lojaId, "vistorias", idAntigo));
       }
     }
     idsVistoriasNuvem = idsAtuais;
@@ -6335,7 +6271,7 @@ function conectarEscutaVistorias() {
   if (cancelarEscutaVistorias) cancelarEscutaVistorias();
   if (!perfilAtual || !perfilAtual.lojaId) return;
 
-  const qVistorias = query(collection(db, "lojas", perfilAtual.lojaId, "vistorias"));
+  const qVistorias = query(collection(db, "play_lojas", perfilAtual.lojaId, "vistorias"));
   cancelarEscutaVistorias = onSnapshot(qVistorias, (snap) => {
     const listaNuvem = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     listaNuvem.sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
@@ -6352,7 +6288,7 @@ function conectarEscutaVistorias() {
 }
 
     function renderizarMenuSuperControl() {
-        const ehAdmin = perfilAtual.papel === "admin";
+        const ehAdmin = false;
         const todosIdsModulos = MODULOS_SC.map(m => m.id);
 
         // Administrador vê TODAS as lojas e TODOS os 6 botões automaticamente
@@ -6394,6 +6330,48 @@ function conectarEscutaVistorias() {
 
         const grid = document.getElementById("gridModulosSuperControl");
         grid.innerHTML = "";
+window.abrirModuloSC = function (modId) {
+  const menu = document.getElementById("telaMenuPrincipal");
+  if (menu) {
+    menu.classList.add("hidden");
+    menu.style.display = "none";
+  }
+
+  if (modId === "validade") {
+    const app = document.getElementById("appConteudo");
+    if (app) {
+      app.classList.remove("hidden");
+      app.style.display = "block";
+    }
+    if (typeof renderizarRelatorio === "function") renderizarRelatorio();
+  } else if (modId === "checklist") {
+    const extra = document.getElementById("telaModuloExtra");
+    if (extra) {
+      extra.classList.remove("hidden");
+      extra.style.display = "block";
+    }
+    if (typeof window.abrirOpcoesVistoria === "function") {
+      window.abrirOpcoesVistoria();
+    }
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.voltarMenuPrincipal = function () {
+  ["appConteudo", "telaModuloExtra"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add("hidden");
+      el.style.display = "none";
+    }
+  });
+  const menu = document.getElementById("telaMenuPrincipal");
+  if (menu) {
+    menu.classList.remove("hidden");
+    menu.style.display = "";
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
         MODULOS_SC.filter(m => modsLiberados.includes(m.id)).forEach(mod => {
             const card = document.createElement("div");
@@ -6537,9 +6515,13 @@ window.salvarPermissoesUsuario = async function () {
             return;
         }
 
-        perfilAtual = snap.data();
+        perfilAtual = snap.data() || {};
+  const uidPlay = (typeof user !== "undefined" && user && user.uid) || (typeof auth !== "undefined" && auth.currentUser && auth.currentUser.uid);
+  if (uidPlay) {
+    perfilAtual.lojaId = "usr_" + uidPlay;
+  }
         if (perfilAtual.lojaId === "loja_principal") perfilAtual.lojaId = "loja_01";
-        const ehAdmin = perfilAtual.papel === "admin";
+        const ehAdmin = false;
 
         boxLogin.classList.add("hidden");
         appConteudo.classList.add("hidden");
@@ -6656,7 +6638,7 @@ appConteudo.style.display = "none";
 
     window.gravarValidadeNuvem = async function (registro) {
         if (!perfilAtual) return false;
-        await addDoc(collection(db, "lojas", perfilAtual.lojaId, "validades"), {
+        await addDoc(collection(db, "play_lojas", perfilAtual.lojaId, "validades"), {
             ...registro,
             criadoPorUid: auth.currentUser.uid,
             criadoPorNome: perfilAtual.nome || auth.currentUser.email,
@@ -6705,7 +6687,7 @@ appConteudo.style.display = "none";
 
         try {
             const { getDoc } = await import(base + "firebase-firestore.js");
-            const snapIa = await getDoc(doc(db, "lojas", "config", "integracoes", "gemini"));
+            const snapIa = await getDoc(doc(db, "play_lojas", "config", "integracoes", "gemini"));
             if (snapIa.exists() && snapIa.data()?.apiKey) {
                 chaveGeminiAtual = snapIa.data().apiKey;
                 localStorage.setItem("sc_gemini_key", chaveGeminiAtual);
@@ -6723,7 +6705,7 @@ appConteudo.style.display = "none";
 
         try {
             const { setDoc } = await import(base + "firebase-firestore.js");
-            await setDoc(doc(db, "lojas", "config", "integracoes", "gemini"), {
+            await setDoc(doc(db, "play_lojas", "config", "integracoes", "gemini"), {
                 apiKey: chaveGeminiAtual,
                 atualizadoPor: perfilAtual?.nome || "Admin",
                 atualizadoEm: Date.now()
@@ -7000,7 +6982,8 @@ function falarRespostaControl(texto) {
   if (!vozFaladaControlAtiva || !("speechSynthesis" in window) || !texto) return;
 
   const limpo = String(texto)
-    .replace(/[*#_`]/g, "")
+
+    .replace(/[*#\x60]/g, "")
     .replace(/\b(Bom dia|Boa tarde|Boa noite|Oi|Olá),\s*/gi, "$1 ")
     .replace(/[\r\n]+/g, ". ")
     .replace(/\s+/g, " ")
@@ -7581,5 +7564,204 @@ document.getElementById("ckInputGaleria")?.addEventListener("change", function (
                 <button type="button" onclick="testarVozControl()" style="width:auto; margin:0; padding:6px 10px; font-size:12px; background:#E2E8F0; color:#0F2A4A; border-radius:8px;">Testar</button>
             </div>
         </div>
-    </div></body>
+    </div>
+   
+<script id="acesso-livre-play">
+  (function () {
+    const PERFIL_LOCAL = {
+      nome: "Modo Local",
+      papel: "admin",
+      lojaId: "local_play",
+      modoLocal: true,
+      modulos: ["validade", "checklist"]
+    };
+
+    const MODULOS_PADRAO = [
+      { id: "validade", titulo: "CONTROLE<br>DE<br>VALIDADE", sub: "Vencimentos e alertas", cor: "bg-validade", icone: "📅" },
+      { id: "checklist", titulo: "CHECKLIST<br>VISTORIA", sub: "Inspeção de loja e setores", cor: "bg-checklist", icone: "✅" }
+    ];
+
+    let moduloAtivo = null;
+
+        function abrirModuloDireto(modId) {
+      moduloAtivo = modId;
+
+      const menu = document.getElementById("telaMenuPrincipal");
+      if (menu) {
+        menu.classList.add("hidden");
+        menu.style.setProperty("display", "none", "important");
+      }
+
+      const app = document.getElementById("appConteudo");
+      const extra = document.getElementById("telaModuloExtra");
+      const modCk = document.getElementById("moduloChecklist");
+
+      if (modId === "validade") {
+        if (extra) {
+          extra.classList.add("hidden");
+          extra.style.setProperty("display", "none", "important");
+        }
+        if (modCk) modCk.style.setProperty("display", "none", "important");
+        if (app) {
+          app.classList.remove("hidden");
+          app.style.setProperty("display", "block", "important");
+        }
+        if (typeof window.renderizarRelatorio === "function") window.renderizarRelatorio();
+      } else if (modId === "checklist") {
+        if (app) {
+          app.classList.add("hidden");
+          app.style.setProperty("display", "none", "important");
+        }
+        if (extra) {
+          extra.classList.add("hidden");
+          extra.style.setProperty("display", "none", "important");
+        }
+        if (modCk) {
+          modCk.classList.remove("hidden");
+          modCk.style.setProperty("display", "block", "important");
+        }
+        document.querySelectorAll("#moduloChecklist .ck-etapa").forEach(function (etapa) {
+          etapa.style.display = "none";
+        });
+        const tela0 = document.getElementById("ckTela0");
+        if (tela0) {
+          tela0.classList.remove("hidden");
+          tela0.style.display = "block";
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.abrirModuloSC = abrirModuloDireto;
+
+    window.voltarMenuPrincipal = function () {
+      moduloAtivo = null;
+      ["appConteudo", "telaModuloExtra", "moduloChecklist"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.style.setProperty("display", "none", "important");
+        }
+      });
+      const menu = document.getElementById("telaMenuPrincipal");
+      if (menu) {
+        menu.classList.remove("hidden");
+        menu.style.setProperty("display", "block", "important");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.fecharModuloChecklist = window.voltarMenuPrincipal;
+      
+    function ligarCardsNoMenu() {
+      const grid = document.getElementById("gridModulosSuperControl");
+      if (!grid) return;
+
+      grid.style.setProperty("display", "grid", "important");
+
+      if (grid.children.length < 2) {
+        grid.innerHTML = "";
+        MODULOS_PADRAO.forEach(function (mod) {
+          const card = document.createElement("div");
+          card.className = "sc-card " + mod.cor;
+          card.setAttribute("data-mod-id", mod.id);
+          card.style.setProperty("display", "flex", "important");
+          card.style.setProperty("cursor", "pointer", "important");
+          card.innerHTML =
+            '<div class="sc-card-icon">' + mod.icone + "</div>" +
+            '<div class="sc-card-title">' + mod.titulo + "</div>" +
+            '<div class="sc-card-sub">' + mod.sub + "</div>";
+          grid.appendChild(card);
+        });
+      }
+
+      Array.from(grid.children).forEach(function (card, idx) {
+        const modId =
+          card.getAttribute("data-mod-id") ||
+          (card.classList.contains("bg-checklist") || idx === 1 ? "checklist" : "validade");
+        card.style.setProperty("display", "flex", "important");
+        card.style.setProperty("cursor", "pointer", "important");
+        card.onclick = function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          abrirModuloDireto(modId);
+        };
+      });
+    }
+
+    function aplicarModoLocalSemLogin() {
+      const jaTemSessaoReal =
+        typeof window.perfilAtual === "object" &&
+        window.perfilAtual &&
+        !window.perfilAtual.modoLocal &&
+        window.perfilAtual.uid;
+
+      if (!jaTemSessaoReal) {
+        window.perfilAtual = PERFIL_LOCAL;
+        ["telaLogin", "boxLogin", "modalLogin", "overlayLogin"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.add("hidden");
+            el.style.setProperty("display", "none", "important");
+          }
+        });
+      }
+
+      if (!moduloAtivo) {
+        const menu = document.getElementById("telaMenuPrincipal");
+        if (menu) {
+          menu.classList.remove("hidden");
+          menu.style.setProperty("display", "block", "important");
+        }
+        ["appConteudo", "telaModuloExtra"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.classList.add("hidden");
+            el.style.setProperty("display", "none", "important");
+          }
+        });
+      }
+
+      ligarCardsNoMenu();
+
+      if (!document.getElementById("btnLoginOpcionalPlay")) {
+        const btn = document.createElement("button");
+        btn.id = "btnLoginOpcionalPlay";
+        btn.type = "button";
+        btn.textContent = "Entrar / Equipe";
+        btn.style.cssText =
+          "position:fixed !important;top:10px !important;right:12px !important;" +
+          "left:auto !important;width:auto !important;min-width:0 !important;" +
+          "display:inline-block !important;z-index:9999 !important;" +
+          "padding:6px 12px !important;margin:0 !important;border-radius:999px !important;" +
+          "border:1px solid rgba(255,255,255,.35) !important;background:#0f2a4a !important;" +
+          "color:#fff !important;font-size:12px !important;font-weight:600 !important;" +
+          "line-height:1.2 !important;cursor:pointer !important;";
+        btn.onclick = function () {
+          const telaLogin =
+            document.getElementById("telaLogin") ||
+            document.getElementById("boxLogin") ||
+            document.getElementById("modalLogin");
+          if (telaLogin) {
+            telaLogin.classList.remove("hidden");
+            telaLogin.style.setProperty("display", "flex", "important");
+          } else if (typeof window.abrirTelaLogin === "function") {
+            window.abrirTelaLogin();
+          }
+        };
+        document.body.appendChild(btn);
+      }
+    }
+
+    aplicarModoLocalSemLogin();
+    let tentativas = 0;
+    const vigia = setInterval(function () {
+      tentativas++;
+      aplicarModoLocalSemLogin();
+      if (tentativas >= 20) clearInterval(vigia);
+    }, 300);
+  })();
+</script>
+  </body>
 </html>
